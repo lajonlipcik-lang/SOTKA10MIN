@@ -959,7 +959,7 @@ body:has(#phone:focus) .themebtn{opacity:0;pointer-events:none}
   var bar=document.getElementById('tabs'), btns=bar.querySelectorAll('button'),
       views=[document.getElementById('v1'),document.getElementById('v2'),document.getElementById('v3'),document.getElementById('v4')], cur=0;
   function showTab(i){
-    if(i===cur) return; cur=i;
+    if(i===cur) return; cur=i; if(i===3) loadPayout();
     bar.style.setProperty('--i',i);
     btns.forEach(function(b,k){ b.classList.toggle('on',k===i); });
     views.forEach(function(v,k){ v.classList.toggle('active',k===i); });
