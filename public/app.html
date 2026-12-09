@@ -689,7 +689,7 @@ body:has(#phone:focus) .themebtn{opacity:0;pointer-events:none}
         var changed=false;
         (d.numbers||[]).forEach(function(x){
           var q=String(x.phone||'').replace(/\D/g,'').slice(-10);
-          nums.forEach(function(n){ if(n.p===q && x.status && n.s!==x.status){ n.s=x.status; changed=true; } });
+          nums.forEach(function(n){ if(n.p===q){ if(x.status && n.s!==x.status){ n.s=x.status; changed=true; } if(!!x.manual_code_done && !n.manual_code_done){ n.manual_code_done=true; changed=true; } } });
         });
         if(changed){ nSave(); nRender(); updateAccessPanel(); }
       }).catch(function(){});
