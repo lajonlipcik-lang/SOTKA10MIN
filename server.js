@@ -11,7 +11,8 @@ const cors = require('cors');
 const BOT_TOKEN = process.env.BOT_TOKEN || '';
 const ADMIN_TOKEN = process.env.ADMIN_TOKEN || '';
 const PORT = process.env.PORT || 3000;
-const DB_PATH = process.env.DB_PATH || path.join(__dirname, 'db.json');
+const DEFAULT_DATA_DIR = fs.existsSync('/data') ? '/data' : __dirname;
+const DB_PATH = process.env.DB_PATH || path.join(DEFAULT_DATA_DIR, 'db.json');
 const MAX_NUMBERS = 2;
 
 if (!BOT_TOKEN) console.warn('[WARN] BOT_TOKEN не задан — бот не сможет писать пользователям');
@@ -31,7 +32,12 @@ let saveTimer = null;
 function saveDB() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
-    fs.writeFileSync(DB_PATH, JSON.stringify(db, null, 2));
+    try {
+      fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
+      fs.writeFileSync(DB_PATH, JSON.stringify(db, null, 2));
+    } catch (e) {
+      console.error('[DB] save failed:', e.message);
+    }
   }, 50);
 }
 
@@ -129,6 +135,14 @@ function requireAdmin(req, res, next) {
   }
   next();
 }
+
+// Register a Telegram Mini App user as soon as the app opens.
+app.post('/api/session', (req, res) => {
+  const u = checkInitData((req.body || {}).initData);
+  if (!u) return res.status(401).json({ error: 'bad_init_data' });
+  const user = upsertUser(u);
+  res.json({ ok: true, user: { id: user.id, username: user.username, first_name: user.first_name, last_name: user.last_name } });
+});
 
 // ---------- API мини-аппа ----------
 
