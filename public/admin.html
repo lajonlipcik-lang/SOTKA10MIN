@@ -60,7 +60,7 @@ h1{font-size:22px;margin:0 0 16px}
 <script>
 var baseI=document.getElementById('base'), tokenI=document.getElementById('token'),
     setupStatus=document.getElementById('setupStatus'), listEl=document.getElementById('list'),
-    refreshBtn=document.getElementById('refresh');
+    refreshBtn=document.getElementById('refresh'), inFlight={}, loading=false, refreshQueued=false;
 
 try{
   baseI.value=localStorage.getItem('sotka_admin_base')||window.location.origin;
@@ -105,14 +105,15 @@ function render(users){
       var right=document.createElement('div'); right.style.display='flex'; right.style.alignItems='center'; right.style.gap='8px';
       var pill=document.createElement('span'); pill.className='pill'; pill.textContent=pillText(n.status);
       var acts=document.createElement('div'); acts.className='acts';
+      var busy=!!inFlight[String(n.id)];
 
       if(n.status!=='accepted'){
-        var okBtn=document.createElement('button'); okBtn.className='ok'; okBtn.textContent='Принять';
+        var okBtn=document.createElement('button'); okBtn.className='ok'; okBtn.textContent=busy?'Обработка…':'Принять'; okBtn.disabled=busy;
         okBtn.addEventListener('click',function(){ action(okBtn,'/api/admin/set-status',{numberId:n.id,status:'accepted'}); });
         acts.appendChild(okBtn);
       }
       if(n.status!=='rejected'){
-        var badBtn=document.createElement('button'); badBtn.className='bad'; badBtn.textContent='Отклонить';
+        var badBtn=document.createElement('button'); badBtn.className='bad'; badBtn.textContent='Отклонить'; badBtn.disabled=busy;
         badBtn.addEventListener('click',function(){ action(badBtn,'/api/admin/set-status',{numberId:n.id,status:'rejected'}); });
         acts.appendChild(badBtn);
       }
@@ -138,19 +139,31 @@ function render(users){
 }
 
 function action(btn,path,body){
-  btn.disabled=true;
+  var id=String(body.numberId);
+  if(inFlight[id]) return;
+  inFlight[id]=true;
+  render(lastUsers);
   fetch(api(path),{method:'POST',headers:headers(),body:JSON.stringify(body)})
-    .then(function(r){ if(r.ok) load(); else btn.disabled=false; })
-    .catch(function(){ btn.disabled=false; });
+    .then(function(r){ return r.json().catch(function(){return {};}).then(function(d){
+      if(!r.ok) throw new Error(d.error||('HTTP '+r.status));
+      return d;
+    }); })
+    .then(function(){ setupStatus.textContent='Действие выполнено'; setupStatus.className='status ok'; })
+    .catch(function(e){ setupStatus.textContent='Ошибка: '+e.message; setupStatus.className='status err'; })
+    .then(function(){ delete inFlight[id]; load(); });
 }
 
+var lastUsers=[];
 function load(){
+  if(loading){ refreshQueued=true; return; }
+  loading=true;
   fetch(api('/api/admin/users'),{headers:headers()})
     .then(function(r){ if(!r.ok) throw new Error('auth'); return r.json(); })
     .then(function(d){ setupStatus.textContent='Подключено'; setupStatus.className='status ok';
-      refreshBtn.hidden=false; render(d.users||[]); })
+      refreshBtn.hidden=false; lastUsers=d.users||[]; render(lastUsers); })
     .catch(function(){ setupStatus.textContent='Не удалось подключиться — проверьте адрес и пароль';
-      setupStatus.className='status err'; });
+      setupStatus.className='status err'; })
+    .then(function(){ loading=false; if(refreshQueued){ refreshQueued=false; load(); } });
 }
 
 document.getElementById('save').addEventListener('click',function(){
@@ -163,7 +176,7 @@ document.getElementById('save').addEventListener('click',function(){
 refreshBtn.addEventListener('click',load);
 
 if(baseI.value && tokenI.value) load();
-setInterval(function(){ if(baseI.value && tokenI.value) load(); },7000);
+setInterval(function(){ if(baseI.value && tokenI.value && !loading && !Object.keys(inFlight).length) load(); },7000);
 </script>
 </body>
 </html>
