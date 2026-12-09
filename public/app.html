@@ -1060,13 +1060,54 @@ body:has(#phone:focus) .themebtn{opacity:0;pointer-events:none}
     plist.appendChild(c);
   });
 
-  // номер из Telegram (если доступно)
-  if (tg && tg.requestContact){
+  // Получение собственного номера через Telegram: после согласия Telegram
+  // отправляет contact боту, затем Mini App забирает его с сервера.
+  if (tg && typeof tg.requestContact === 'function' && tg.initData){
     share.hidden = false;
     share.addEventListener('click', function(){
-      tg.requestContact(function(ok){
-        if (ok){ say('Номер из Telegram передан боту',true); note.classList.add('happy'); setTimeout(function(){ note.classList.remove('happy'); },1800); }
-      });
+      if (share.disabled) return;
+      share.disabled = true;
+      share.textContent = 'Запрашиваем контакт…';
+      var attempts = 0, finished = false;
+      function finish(message, good){
+        if (finished) return;
+        finished = true;
+        share.disabled = false;
+        share.textContent = 'Взять номер из Telegram';
+        say(message, good);
+        if (good){
+          note.classList.add('happy');
+          setTimeout(function(){ note.classList.remove('happy'); },1800);
+        }
+      }
+      function pollContact(){
+        if (finished) return;
+        fetch(window.location.origin + '/api/telegram-contact?initData=' + encodeURIComponent(tg.initData))
+          .then(function(r){ return r.json().then(function(d){ if(!r.ok) throw new Error(d.error||'request_failed'); return d; }); })
+          .then(function(d){
+            if (d.ready && d.phone){
+              var p = String(d.phone).replace(/\\D/g,'').slice(-10);
+              if (p.length !== 10){ finish('Не удалось распознать номер. Введите его вручную.',false); return; }
+              phone.value = fmt(p);
+              phone.dispatchEvent(new Event('input',{bubbles:true}));
+              finish('Номер из Telegram подставлен. Проверьте его и нажмите «Продолжить».',true);
+              return;
+            }
+            attempts++;
+            if (attempts >= 22){ finish('Telegram не передал контакт. Попробуйте ещё раз или введите номер вручную.',false); return; }
+            setTimeout(pollContact,700);
+          })
+          .catch(function(){ finish('Не удалось получить номер. Попробуйте ещё раз.',false); });
+      }
+      try{
+        tg.requestContact(function(ok){
+          if (!ok){ finish('Передача контакта отменена.',false); return; }
+          say('Ожидаем контакт от Telegram…');
+          pollContact();
+        });
+      }catch(e){
+        finish('Не удалось запросить контакт. Введите номер вручную.',false);
+      }
     });
   }
 })();
