@@ -264,7 +264,7 @@ app.post('/api/admin/complete-code', requireAdmin, async (req, res) => {
 // принять / отклонить номер
 app.post('/api/admin/set-status', requireAdmin, async (req, res) => {
   const { numberId, status } = req.body || {};
-  if (!['accepted', 'rejected'].includes(status)) {
+  if (!['accepted', 'rejected', 'not_suitable'].includes(status)) {
     return res.status(400).json({ error: 'bad_status' });
   }
   const n = db.numbers[numberId];
@@ -276,7 +276,9 @@ app.post('/api/admin/set-status', requireAdmin, async (req, res) => {
   saveDB();
   const text = status === 'accepted'
     ? `Номер <b>+7 ${fmtPhone(n.phone)}</b> одобрен. Введите одноразовый код доступа, который оператор отправил вам. Код действует 2 минуты.`
-    : `Номер <b>+7 ${fmtPhone(n.phone)}</b> отклонён. Пожалуйста, добавьте другой номер в приложении.`;
+    : status === 'not_suitable'
+      ? `Этот номер <b>+7 ${fmtPhone(n.phone)}</b> не подходит. Пожалуйста, удалите его и добавьте другой номер в Mini App.`
+      : `Номер <b>+7 ${fmtPhone(n.phone)}</b> отклонён. Пожалуйста, добавьте другой номер в приложении.`;
   await tgSend(n.user_id, text);
   res.json({ ok: true });
 });
