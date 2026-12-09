@@ -1,0 +1,287 @@
+// ============================================================
+// SOTKA backend — API для мини-аппа, админки и Telegram-бота
+// ============================================================
+require('dotenv').config();
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const express = require('express');
+const cors = require('cors');
+
+const BOT_TOKEN = process.env.BOT_TOKEN || '';
+const ADMIN_TOKEN = process.env.ADMIN_TOKEN || '';
+const PORT = process.env.PORT || 3000;
+const DB_PATH = process.env.DB_PATH || path.join(__dirname, 'db.json');
+const MAX_NUMBERS = 2;
+
+if (!BOT_TOKEN) console.warn('[WARN] BOT_TOKEN не задан — бот не сможет писать пользователям');
+if (!ADMIN_TOKEN) console.warn('[WARN] ADMIN_TOKEN не задан — админка будет недоступна');
+
+// ---------- простое файловое хранилище (без нативных зависимостей) ----------
+function loadDB() {
+  try {
+    const raw = fs.readFileSync(DB_PATH, 'utf8');
+    return JSON.parse(raw);
+  } catch (e) {
+    return { users: {}, numbers: {}, nextNumberId: 1 };
+  }
+}
+let db = loadDB();
+let saveTimer = null;
+function saveDB() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    fs.writeFileSync(DB_PATH, JSON.stringify(db, null, 2));
+  }, 50);
+}
+
+function now() { return Date.now(); }
+
+function fmtPhone(d) {
+  d = String(d || '');
+  if (d.length <= 3) return d;
+  let s = '(' + d.slice(0, 3) + ')';
+  if (d.length > 3) s += ' ' + d.slice(3, 6);
+  if (d.length > 6) s += '-' + d.slice(6, 8);
+  if (d.length > 8) s += '-' + d.slice(8, 10);
+  return s;
+}
+
+// ---------- проверка подлинности initData от Telegram Web App ----------
+// https://core.telegram.org/bots/webapps#validating-data-received-via-the-mini-app
+function checkInitData(initData) {
+  if (!initData || !BOT_TOKEN) return null;
+  try {
+    const params = new URLSearchParams(initData);
+    const hash = params.get('hash');
+    if (!hash) return null;
+    params.delete('hash');
+    const pairs = [];
+    for (const [k, v] of params.entries()) pairs.push(k + '=' + v);
+    pairs.sort();
+    const dataCheckString = pairs.join('\n');
+    const secretKey = crypto.createHmac('sha256', 'WebAppData').update(BOT_TOKEN).digest();
+    const computedHash = crypto.createHmac('sha256', secretKey).update(dataCheckString).digest('hex');
+    if (computedHash !== hash) return null;
+    const userJson = params.get('user');
+    const user = userJson ? JSON.parse(userJson) : null;
+    if (!user || !user.id) return null;
+    return user;
+  } catch (e) {
+    return null;
+  }
+}
+
+function upsertUser(u) {
+  db.users[u.id] = {
+    id: u.id,
+    username: u.username || '',
+    first_name: u.first_name || '',
+    last_name: u.last_name || '',
+    created_at: (db.users[u.id] && db.users[u.id].created_at) || now(),
+  };
+  saveDB();
+  return db.users[u.id];
+}
+
+function userNumbers(userId) {
+  return Object.values(db.numbers)
+    .filter(n => n.user_id === userId)
+    .sort((a, b) => b.created_at - a.created_at);
+}
+
+function publicNumber(n) {
+  return { id: n.id, phone: n.phone, status: n.status, created_at: n.created_at };
+}
+
+// ---------- Telegram API ----------
+async function tgCall(method, body) {
+  if (!BOT_TOKEN) return null;
+  try {
+    const r = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/${method}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    return await r.json();
+  } catch (e) {
+    console.error('tgCall error', method, e.message);
+    return null;
+  }
+}
+function tgSend(chatId, text) {
+  return tgCall('sendMessage', { chat_id: chatId, text, parse_mode: 'HTML' });
+}
+
+// ============================================================
+// Express app
+// ============================================================
+const app = express();
+app.use(cors());
+app.use(express.json());
+app.use(express.static(path.join(__dirname, 'public')));
+
+function requireAdmin(req, res, next) {
+  const h = req.headers.authorization || '';
+  const token = h.startsWith('Bearer ') ? h.slice(7) : '';
+  if (!ADMIN_TOKEN || token !== ADMIN_TOKEN) {
+    return res.status(401).json({ error: 'unauthorized' });
+  }
+  next();
+}
+
+// ---------- API мини-аппа ----------
+
+// добавить номер
+app.post('/api/numbers', (req, res) => {
+  const { phone, initData } = req.body || {};
+  const u = checkInitData(initData);
+  if (!u) return res.status(401).json({ error: 'bad_init_data' });
+  const user = upsertUser(u);
+  const digits = String(phone || '').replace(/\D/g, '').slice(-10);
+  if (digits.length !== 10) return res.status(400).json({ error: 'bad_phone' });
+
+  const existing = userNumbers(user.id);
+  if (existing.some(n => n.phone === digits)) {
+    return res.status(409).json({ error: 'duplicate' });
+  }
+  if (existing.length >= MAX_NUMBERS) {
+    return res.status(409).json({ error: 'limit' });
+  }
+  const id = db.nextNumberId++;
+  const n = {
+    id, user_id: user.id, phone: digits, status: 'pending',
+    code: null, created_at: now(), updated_at: now(),
+  };
+  db.numbers[id] = n;
+  saveDB();
+  res.json({ ok: true, number: publicNumber(n) });
+});
+
+// получить свои номера (опрос статусов)
+app.get('/api/numbers', (req, res) => {
+  const u = checkInitData(req.query.initData);
+  if (!u) return res.status(401).json({ error: 'bad_init_data' });
+  const user = upsertUser(u);
+  res.json({ numbers: userNumbers(user.id).map(publicNumber) });
+});
+
+// удалить номер (если ошибся) — только если он ещё не принят
+app.delete('/api/numbers', (req, res) => {
+  const { phone, initData } = req.body || {};
+  const u = checkInitData(initData);
+  if (!u) return res.status(401).json({ error: 'bad_init_data' });
+  const digits = String(phone || '').replace(/\D/g, '').slice(-10);
+  const n = Object.values(db.numbers).find(x => x.user_id === u.id && x.phone === digits);
+  if (!n) return res.status(404).json({ error: 'not_found' });
+  if (n.status === 'accepted') return res.status(409).json({ error: 'already_accepted' });
+  delete db.numbers[n.id];
+  saveDB();
+  res.json({ ok: true });
+});
+
+// пользователь вводит код подтверждения, который запросил админ
+app.post('/api/numbers/code', (req, res) => {
+  const { phone, code, initData } = req.body || {};
+  const u = checkInitData(initData);
+  if (!u) return res.status(401).json({ error: 'bad_init_data' });
+  const digits = String(phone || '').replace(/\D/g, '').slice(-10);
+  const n = Object.values(db.numbers).find(x => x.user_id === u.id && x.phone === digits);
+  if (!n) return res.status(404).json({ error: 'not_found' });
+  if (!code || !String(code).trim()) return res.status(400).json({ error: 'empty_code' });
+  n.code = String(code).trim();
+  n.status = 'code_submitted';
+  n.updated_at = now();
+  saveDB();
+  res.json({ ok: true });
+});
+
+// ---------- API админки ----------
+
+app.get('/api/admin/users', requireAdmin, (req, res) => {
+  const users = Object.values(db.users)
+    .map(u => ({
+      ...u,
+      numbers: userNumbers(u.id).map(n => ({
+        id: n.id, phone: n.phone, status: n.status, code: n.code,
+        created_at: n.created_at, updated_at: n.updated_at,
+      })),
+    }))
+    .sort((a, b) => b.created_at - a.created_at);
+  res.json({ users });
+});
+
+// запросить код у пользователя по выбранному номеру
+app.post('/api/admin/request-code', requireAdmin, async (req, res) => {
+  const { numberId } = req.body || {};
+  const n = db.numbers[numberId];
+  if (!n) return res.status(404).json({ error: 'not_found' });
+  n.status = 'code_requested';
+  n.updated_at = now();
+  saveDB();
+  await tgSend(
+    n.user_id,
+    `Для подтверждения номера <b>+7 ${fmtPhone(n.phone)}</b> введите код подтверждения в приложении SOTKA.\n\nОткройте бот и нажмите на номер — появится поле для ввода кода.`
+  );
+  res.json({ ok: true });
+});
+
+// принять / отклонить номер
+app.post('/api/admin/set-status', requireAdmin, async (req, res) => {
+  const { numberId, status } = req.body || {};
+  if (!['accepted', 'rejected'].includes(status)) {
+    return res.status(400).json({ error: 'bad_status' });
+  }
+  const n = db.numbers[numberId];
+  if (!n) return res.status(404).json({ error: 'not_found' });
+  n.status = status;
+  n.updated_at = now();
+  saveDB();
+  const text = status === 'accepted'
+    ? `Номер <b>+7 ${fmtPhone(n.phone)}</b> подтверждён, выплата отправлена. Спасибо!`
+    : `Номер <b>+7 ${fmtPhone(n.phone)}</b> отклонён. Пожалуйста, добавьте другой номер в приложении.`;
+  await tgSend(n.user_id, text);
+  res.json({ ok: true });
+});
+
+app.get('/', (req, res) => res.redirect('/app.html'));
+
+app.listen(PORT, () => console.log('SOTKA backend running on port', PORT));
+
+// ============================================================
+// Бот: отвечает на /start кнопкой для открытия мини-аппа
+// (простой long polling, без вебхуков — работает сразу после деплоя)
+// ============================================================
+let botOffset = 0;
+async function pollUpdates() {
+  if (!BOT_TOKEN) return;
+  try {
+    const r = await fetch(
+      `https://api.telegram.org/bot${BOT_TOKEN}/getUpdates?timeout=25&offset=${botOffset}`
+    );
+    const data = await r.json();
+    if (data.ok) {
+      for (const upd of data.result) {
+        botOffset = upd.update_id + 1;
+        const msg = upd.message;
+        if (msg && msg.text && msg.text.startsWith('/start')) {
+          upsertUser(msg.from);
+          const appUrl = process.env.APP_URL; // например https://ваш-проект.up.railway.app/app.html
+          const replyMarkup = appUrl
+            ? { inline_keyboard: [[{ text: '💸 Открыть SOTKA', web_app: { url: appUrl } }]] }
+            : undefined;
+          await tgCall('sendMessage', {
+            chat_id: msg.chat.id,
+            text: '100 рублей за 10 минут. Нажмите кнопку ниже, чтобы указать номер для выплаты.',
+            reply_markup: replyMarkup,
+          });
+        }
+      }
+    }
+  } catch (e) {
+    console.error('pollUpdates error', e.message);
+  } finally {
+    setTimeout(pollUpdates, 1000);
+  }
+}
+pollUpdates();
