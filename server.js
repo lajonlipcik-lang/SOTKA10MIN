@@ -13,6 +13,15 @@ const ADMIN_TOKEN = process.env.ADMIN_TOKEN || '';
 const PORT = process.env.PORT || 3000;
 const DEFAULT_DATA_DIR = fs.existsSync('/data') ? '/data' : __dirname;
 const DB_PATH = process.env.DB_PATH || path.join(DEFAULT_DATA_DIR, 'db.json');
+if (DB_PATH !== path.join(__dirname, 'db.json') &&
+    !fs.existsSync(DB_PATH) && fs.existsSync(path.join(__dirname, 'db.json'))) {
+  try {
+    fs.copyFileSync(path.join(__dirname, 'db.json'), DB_PATH);
+    console.log('[DB] migrated existing database to', DB_PATH);
+  } catch (e) {
+    console.error('[DB] migration failed:', e.message);
+  }
+}
 const MAX_NUMBERS = 2;
 
 if (!BOT_TOKEN) console.warn('[WARN] BOT_TOKEN не задан — бот не сможет писать пользователям');
