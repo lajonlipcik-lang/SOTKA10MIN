@@ -344,6 +344,9 @@ body:has(#phone:focus) .themebtn{opacity:0;pointer-events:none}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important}
 }
+
+/* выплата */
+.payout-card{margin-top:18px;background:#fff;border:3px solid var(--red);border-radius:12px;padding:18px;animation:rise .65s both}.payout-card h3{margin:0 0 8px;font-size:19px}.payout-card p{font-size:13.5px;line-height:1.45;color:#6b4a3e;margin:0 0 14px}.payout-input,.payout-select{width:100%;padding:14px;border:2px solid var(--brown);border-radius:8px;background:var(--cream);font:inherit;font-size:17px;color:var(--ink);margin:6px 0 12px;outline:0}.payout-input:focus,.payout-select:focus{border-color:var(--red);box-shadow:0 0 0 4px rgba(236,74,43,.14)}.payout-status{font-size:13px;font-weight:700;margin-top:10px;color:#6b4a3e;line-height:1.4}.payout-status.ok{color:#23834b}.payout-status.bad{color:#c0210a}.payout-lock{padding:14px;background:var(--cream);border:2px dashed var(--peach);border-radius:9px;font-size:13.5px;line-height:1.45}[data-theme="dark"] .payout-card{background:#241914;color:#F6E7DF}[data-theme="dark"] .payout-card p{color:#CDB2A6}[data-theme="dark"] .payout-input,[data-theme="dark"] .payout-select{background:#2B1B16;color:#F6E7DF;border-color:#9C6B55}
 </style>
 </head>
 <body>
@@ -533,11 +536,28 @@ body:has(#phone:focus) .themebtn{opacity:0;pointer-events:none}
   <details><summary>Куда писать, если что-то пошло не так?</summary><p>В личные сообщения группы, мы ответим как можно скорее.</p></details>
 </main>
 
+<main class="wrap view" id="v4">
+  <div class="banner mini"><div class="logo">SOTKA<small>10 MIN</small></div></div>
+  <h2 class="h2">Получить выплату</h2>
+  <section class="payout-card">
+    <div id="payoutLocked" class="payout-lock">Сначала дождитесь одобрения заявки и завершения проверки кода администратором. После этого здесь появится форма выплаты.</div>
+    <div id="payoutForm" hidden>
+      <h3>Реквизиты для выплаты</h3><p>Укажите номер телефона, к которому привязан ваш банк. Перевод будет выполнен через СБП.</p>
+      <label for="payoutPhone" style="font-size:13px;font-weight:700">Номер телефона для выплаты</label>
+      <input class="payout-input" id="payoutPhone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="+7 900 000-00-00" maxlength="18">
+      <label for="payoutBank" style="font-size:13px;font-weight:700">Банк получателя</label>
+      <select class="payout-select" id="payoutBank"><option value="">Выберите банк</option><option value="tbank">Т-Банк (Тинькофф)</option><option value="sber">Сбербанк</option></select>
+      <button class="btn" id="sendPayout" type="button">Отправить реквизиты</button><div class="payout-status" id="payoutMessage" aria-live="polite"></div>
+    </div>
+  </section>
+</main>
+
 <nav class="tabs" id="tabs" role="tablist" aria-label="Разделы">
   <div class="lens"><i></i></div>
   <button class="on" role="tab" aria-label="Номер"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg>Номер</button>
   <button role="tab" aria-label="Условия"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg>Условия</button>
   <button role="tab" aria-label="Вопросы"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H11l-4.5 4v-4h0A2.5 2.5 0 0 1 4 13.5z"/><path d="M10 8.5a2 2 0 1 1 2.8 1.8c-.5.3-.8.7-.8 1.2M12 13.5v.01"/></svg>Вопросы</button>
+  <button role="tab" aria-label="Получить выплату"><svg viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 10h19M7 15h3"/></svg>Выплата</button>
 </nav>
 
 <script>
@@ -904,9 +924,40 @@ body:has(#phone:focus) .themebtn{opacity:0;pointer-events:none}
     g.querySelectorAll('path').forEach(function(pt){ pt.setAttribute('d',d); });
   })();
 
+
+  // Выплата через СБП: доступ после завершения ручной проверки.
+  var payoutPhone=document.getElementById('payoutPhone'), payoutBank=document.getElementById('payoutBank'),
+      payoutForm=document.getElementById('payoutForm'), payoutLocked=document.getElementById('payoutLocked'),
+      payoutMessage=document.getElementById('payoutMessage'), sendPayout=document.getElementById('sendPayout');
+  function payoutDigits(v){return String(v||'').replace(/\D/g,'').slice(-10);}
+  function payoutRender(d){
+    payoutLocked.hidden=!!d.eligible; payoutForm.hidden=!d.eligible;
+    if(!d.eligible)return;
+    if(d.payout){
+      payoutPhone.value='+7 '+d.payout.phone;payoutBank.value=d.payout.bank||'';
+      var labels={pending:'Реквизиты отправлены. Ожидается выплата.',paid:'Выплата выполнена.',rejected:'Реквизиты отклонены. Проверьте данные и отправьте снова.'};
+      payoutMessage.textContent=labels[d.payout.status]||'Реквизиты сохранены.';
+      payoutMessage.className='payout-status '+(d.payout.status==='paid'?'ok':d.payout.status==='rejected'?'bad':'');
+      sendPayout.disabled=d.payout.status==='paid';sendPayout.textContent=d.payout.status==='paid'?'Выплачено':'Обновить реквизиты';
+    }else{payoutMessage.textContent='';sendPayout.disabled=false;sendPayout.textContent='Отправить реквизиты';}
+  }
+  function loadPayout(){if(!tg||!tg.initData)return;fetch(window.location.origin+'/api/payout?initData='+encodeURIComponent(tg.initData)).then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.error||'load_failed');return d;});}).then(payoutRender).catch(function(){});}
+  sendPayout.addEventListener('click',function(){
+    var phone=payoutDigits(payoutPhone.value),bank=payoutBank.value;
+    if(phone.length!==10){payoutMessage.textContent='Введите корректный номер телефона из 10 цифр.';payoutMessage.className='payout-status bad';return;}
+    if(['tbank','sber'].indexOf(bank)<0){payoutMessage.textContent='Выберите банк получателя.';payoutMessage.className='payout-status bad';return;}
+    sendPayout.disabled=true;payoutMessage.textContent='Отправляем реквизиты…';
+    fetch(window.location.origin+'/api/payout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg?tg.initData:'',phone:phone,bank:bank})})
+      .then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.error||'submit_failed');return d;});})
+      .then(function(d){payoutRender(d);payoutMessage.textContent='Реквизиты отправлены администратору. Ожидайте выплату.';payoutMessage.className='payout-status ok';})
+      .catch(function(e){payoutMessage.textContent=e.message==='not_eligible'?'Сначала завершите проверку заявки.':'Не удалось отправить реквизиты. Попробуйте ещё раз.';payoutMessage.className='payout-status bad';sendPayout.disabled=false;});
+  });
+  payoutPhone.addEventListener('input',function(){var d=payoutDigits(payoutPhone.value);payoutPhone.value=d?'+7 '+d:'';});
+  loadPayout();
+
   // жидкие вкладки
   var bar=document.getElementById('tabs'), btns=bar.querySelectorAll('button'),
-      views=[document.getElementById('v1'),document.getElementById('v2'),document.getElementById('v3')], cur=0;
+      views=[document.getElementById('v1'),document.getElementById('v2'),document.getElementById('v3'),document.getElementById('v4')], cur=0;
   function showTab(i){
     if(i===cur) return; cur=i;
     bar.style.setProperty('--i',i);
@@ -915,12 +966,12 @@ body:has(#phone:focus) .themebtn{opacity:0;pointer-events:none}
     var j=bar.querySelector('.lens i'); j.style.animation='none'; void j.offsetWidth; j.style.animation='';
     try{ tg && tg.HapticFeedback && tg.HapticFeedback.selectionChanged(); }catch(e){}
     var rb=bar.getBoundingClientRect();
-    burst(rb.left+6+(rb.width-12)*(i+.5)/3, rb.top+6, 24);
+    burst(rb.left+6+(rb.width-12)*(i+.5)/4, rb.top+6, 24);
     window.scrollTo(0,0);
   }
   function idx(e){
     var r=bar.getBoundingClientRect(), x=(e.clientX-r.left-6)/(r.width-12);
-    return Math.max(0,Math.min(2,Math.floor(x*3)));
+    return Math.max(0,Math.min(3,Math.floor(x*4)));
   }
   bar.addEventListener('pointerdown',function(e){
     bar.classList.add('press'); showTab(idx(e));
