@@ -263,6 +263,15 @@ details p{margin:10px 0 0;font-size:13.5px;color:#6b4a3e;line-height:1.45;animat
   box-shadow:0 12px 32px rgba(90,35,20,.25),inset 0 1.5px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(255,255,255,.35),inset 0 0 18px rgba(255,255,255,.25);
   transition:transform .45s cubic-bezier(.34,1.4,.64,1),opacity .3s}
 .tabs.hide{transform:translate(-50%,140%);opacity:0;pointer-events:none}
+/* При открытой клавиатуре освобождаем экран для ввода реквизитов */
+body.keyboard-open .tabs,
+body.keyboard-open .hill,
+body.keyboard-open .garland,
+body.keyboard-open #snow{opacity:0!important;pointer-events:none!important}
+body.keyboard-open .tabs{transform:translate(-50%,150%)!important}
+body.keyboard-open .wrap{padding-bottom:28px}
+.payout-input,.payout-select{scroll-margin-top:24px;scroll-margin-bottom:24px}
+
 .lens{--s:1;position:absolute;top:6px;bottom:6px;left:6px;width:calc((100% - 12px)/4);
   transform:scale(var(--s));transition:left .28s cubic-bezier(.2,.9,.3,1),width .28s ease,transform .25s cubic-bezier(.34,1.5,.55,1);pointer-events:none}
 .tabs.press .lens{--s:1.14}
@@ -952,6 +961,34 @@ body:has(#phone:focus) .themebtn{opacity:0;pointer-events:none}
       .catch(function(e){payoutMessage.textContent=e.message==='not_eligible'?'Сначала завершите проверку заявки.':'Не удалось отправить реквизиты. Попробуйте ещё раз.';payoutMessage.className='payout-status bad';sendPayout.disabled=false;});
   });
   payoutPhone.addEventListener('input',function(){var d=payoutDigits(payoutPhone.value);payoutPhone.value=d?'+7 '+d:'';});
+  // Не даём нижней навигации и декору перекрывать форму при открытой клавиатуре.
+  var payoutFields=[payoutPhone,payoutBank], payoutFocusTimer=null;
+  function revealPayoutField(el){
+    if(!el||!document.getElementById('v4').classList.contains('active'))return;
+    document.body.classList.add('keyboard-open');
+    window.setTimeout(function(){
+      if(document.activeElement!==el)return;
+      var vv=window.visualViewport, visibleBottom=vv?vv.offsetTop+vv.height:window.innerHeight;
+      var rect=el.getBoundingClientRect(), safeBottom=visibleBottom-24;
+      if(rect.bottom>safeBottom||rect.top<24){
+        window.scrollBy({top:rect.top<24?rect.top-24:rect.bottom-safeBottom,behavior:'smooth'});
+      }
+    },180);
+  }
+  payoutFields.forEach(function(el){
+    el.addEventListener('focus',function(){window.clearTimeout(payoutFocusTimer);revealPayoutField(el);});
+    el.addEventListener('blur',function(){
+      payoutFocusTimer=window.setTimeout(function(){
+        if(payoutFields.indexOf(document.activeElement)<0)document.body.classList.remove('keyboard-open');
+      },220);
+    });
+  });
+  if(window.visualViewport){
+    window.visualViewport.addEventListener('resize',function(){
+      var active=document.activeElement;
+      if(payoutFields.indexOf(active)>=0)revealPayoutField(active);
+    });
+  }
   loadPayout();
 
   // жидкие вкладки
