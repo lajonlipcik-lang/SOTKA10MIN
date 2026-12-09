@@ -224,7 +224,7 @@ function accessCodeHash(code, salt) {
   return crypto.createHash('sha256').update(String(salt) + ':' + String(code)).digest('hex');
 }
 function findAcceptedNumber(userId, phone) {
-  const digits = String(phone || '').replace(/\\D/g, '').slice(-10);
+  const digits = String(phone || '').replace(/\D/g, '').slice(-10);
   return Object.values(db.numbers).find(n => n.user_id === userId && n.phone === digits && n.status === 'accepted');
 }
 app.post('/api/access/send-code', async (req, res) => {
@@ -234,7 +234,7 @@ app.post('/api/access/send-code', async (req, res) => {
   const n = findAcceptedNumber(u.id, body.phone);
   if (!n) return res.status(403).json({ error: 'number_not_accepted' });
   const email = String(body.email || '').trim().toLowerCase();
-  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 254) return res.status(400).json({ error: 'bad_email' });
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return res.status(400).json({ error: 'bad_email' });
   const mailer = getMailTransport();
   if (!mailer) return res.status(503).json({ error: 'email_not_configured' });
   if (n.access_code_sent_at && now() - n.access_code_sent_at < 60000) return res.status(429).json({ error: 'try_later' });
@@ -253,7 +253,7 @@ app.post('/api/access/send-code', async (req, res) => {
       from: process.env.MAIL_FROM || process.env.SMTP_USER,
       to: email,
       subject: 'Код доступа SOTKA10MIN',
-      text: 'Ваш одноразовый код: ' + code + '\\nКод действует 10 минут. Никому его не сообщайте.'
+      text: 'Ваш одноразовый код: ' + code + '\nКод действует 10 минут. Никому его не сообщайте.'
     });
     return res.json({ ok: true, expiresIn: 600 });
   } catch (e) {
