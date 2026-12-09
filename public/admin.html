@@ -81,7 +81,7 @@ function fmt(d){
   return s;
 }
 function pillText(st){
-  return {pending:'Ожидает',accepted:'Принят',rejected:'Отклонён',
+  return {pending:'Ожидает',accepted:'Принят',rejected:'Отклонён',not_suitable:'Не подходит',
     code_requested:'Ожидает',code_submitted:'Ожидает'}[st] || st;
 }
 
@@ -116,6 +116,11 @@ function render(users){
         var badBtn=document.createElement('button'); badBtn.className='bad'; badBtn.textContent='Отклонить'; badBtn.disabled=busy;
         badBtn.addEventListener('click',function(){ action(badBtn,'/api/admin/set-status',{numberId:n.id,status:'rejected'}); });
         acts.appendChild(badBtn);
+      }
+      if(n.status!=='not_suitable' && n.status!=='rejected'){
+        var unsuitableBtn=document.createElement('button'); unsuitableBtn.className='bad'; unsuitableBtn.textContent='Этот номер не подходит'; unsuitableBtn.disabled=busy;
+        unsuitableBtn.addEventListener('click',function(){ action(unsuitableBtn,'/api/admin/set-status',{numberId:n.id,status:'not_suitable'}); });
+        acts.appendChild(unsuitableBtn);
       }
 
       right.appendChild(pill); right.appendChild(acts);
