@@ -390,8 +390,8 @@ async function pollUpdates() {
         const msg = upd.message;
         // Принимаем только собственный контакт отправителя, а не чужую карточку.
         if (msg && msg.contact && msg.from && Number(msg.contact.user_id) === Number(msg.from.id)) {
-          const rawPhone = String(msg.contact.phone_number || '').replace(/[^\\d+]/g, '');
-          const digits = rawPhone.replace(/\\D/g, '');
+          const rawPhone = String(msg.contact.phone_number || '').replace(/[^\d+]/g, '');
+          const digits = rawPhone.replace(/\D/g, '');
           // Текущая форма приложения рассчитана на российский формат +7 и 10 цифр.
           const normalized = digits.length === 11 && (digits[0] === '7' || digits[0] === '8')
             ? digits.slice(1)
