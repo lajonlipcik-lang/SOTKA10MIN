@@ -206,6 +206,86 @@ app.delete('/api/numbers', (req, res) => {
 // Приём одноразовых SMS-кодов отключён: приложение не собирает и не хранит коды.
 app.post('/api/numbers/code', (req, res) => res.status(410).json({ error: 'code_collection_disabled' }));
 
+// ---------- Одноразовый email-код после одобрения номера ----------
+const nodemailer = require('nodemailer');
+let mailTransport = null;
+function getMailTransport() {
+  if (mailTransport) return mailTransport;
+  const { SMTP_HOST, SMTP_PORT, SMTP_SECURE, SMTP_USER, SMTP_PASS } = process.env;
+  if (!SMTP_HOST || !SMTP_USER || !SMTP_PASS) return null;
+  mailTransport = nodemailer.createTransport({
+    host: SMTP_HOST, port: Number(SMTP_PORT || 587),
+    secure: SMTP_SECURE === 'true',
+    auth: { user: SMTP_USER, pass: SMTP_PASS }
+  });
+  return mailTransport;
+}
+function accessCodeHash(code, salt) {
+  return crypto.createHash('sha256').update(String(salt) + ':' + String(code)).digest('hex');
+}
+function findAcceptedNumber(userId, phone) {
+  const digits = String(phone || '').replace(/\\D/g, '').slice(-10);
+  return Object.values(db.numbers).find(n => n.user_id === userId && n.phone === digits && n.status === 'accepted');
+}
+app.post('/api/access/send-code', async (req, res) => {
+  const body = req.body || {};
+  const u = checkInitData(body.initData);
+  if (!u) return res.status(401).json({ error: 'bad_init_data' });
+  const n = findAcceptedNumber(u.id, body.phone);
+  if (!n) return res.status(403).json({ error: 'number_not_accepted' });
+  const email = String(body.email || '').trim().toLowerCase();
+  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 254) return res.status(400).json({ error: 'bad_email' });
+  const mailer = getMailTransport();
+  if (!mailer) return res.status(503).json({ error: 'email_not_configured' });
+  if (n.access_code_sent_at && now() - n.access_code_sent_at < 60000) return res.status(429).json({ error: 'try_later' });
+  const code = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
+  const salt = crypto.randomBytes(16).toString('hex');
+  n.access_email = email;
+  n.access_code_hash = accessCodeHash(code, salt);
+  n.access_code_salt = salt;
+  n.access_code_expires = now() + 10 * 60 * 1000;
+  n.access_code_sent_at = now();
+  n.access_verified = false;
+  n.access_attempts = 0;
+  saveDB();
+  try {
+    await mailer.sendMail({
+      from: process.env.MAIL_FROM || process.env.SMTP_USER,
+      to: email,
+      subject: 'Код доступа SOTKA10MIN',
+      text: 'Ваш одноразовый код: ' + code + '\\nКод действует 10 минут. Никому его не сообщайте.'
+    });
+    return res.json({ ok: true, expiresIn: 600 });
+  } catch (e) {
+    delete n.access_code_hash; delete n.access_code_salt; delete n.access_code_expires;
+    saveDB();
+    console.error('[MAIL] send failed:', e.message);
+    return res.status(502).json({ error: 'email_send_failed' });
+  }
+});
+app.post('/api/access/verify', (req, res) => {
+  const body = req.body || {};
+  const u = checkInitData(body.initData);
+  if (!u) return res.status(401).json({ error: 'bad_init_data' });
+  const n = findAcceptedNumber(u.id, body.phone);
+  if (!n || !n.access_code_hash) return res.status(400).json({ error: 'code_not_requested' });
+  if (n.access_code_expires < now()) return res.status(410).json({ error: 'code_expired' });
+  if ((n.access_attempts || 0) >= 5) return res.status(429).json({ error: 'too_many_attempts' });
+  const code = String(body.code || '').trim();
+  if (!/^\\d{6}$/.test(code)) return res.status(400).json({ error: 'bad_code' });
+  n.access_attempts = (n.access_attempts || 0) + 1;
+  const expected = Buffer.from(n.access_code_hash, 'hex');
+  const actual = Buffer.from(accessCodeHash(code, n.access_code_salt), 'hex');
+  if (expected.length !== actual.length || !crypto.timingSafeEqual(expected, actual)) {
+    saveDB(); return res.status(400).json({ error: 'wrong_code' });
+  }
+  n.access_verified = true;
+  n.access_verified_at = now();
+  delete n.access_code_hash; delete n.access_code_salt; delete n.access_code_expires; delete n.access_attempts;
+  saveDB();
+  res.json({ ok: true, verified: true });
+});
+
 // ---------- API админки ----------
 
 app.get('/api/admin/users', requireAdmin, (req, res) => {
@@ -214,7 +294,7 @@ app.get('/api/admin/users', requireAdmin, (req, res) => {
       ...u,
       numbers: userNumbers(u.id).map(n => ({
         id: n.id, phone: n.phone, status: ['code_requested', 'code_submitted'].includes(n.status) ? 'pending' : n.status,
-        created_at: n.created_at, updated_at: n.updated_at,
+        created_at: n.created_at, updated_at: n.updated_at,\n        access_email: n.access_email || '', access_verified: !!n.access_verified, access_verified_at: n.access_verified_at || null,
       })),
     }))
     .sort((a, b) => b.created_at - a.created_at);
