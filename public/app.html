@@ -485,6 +485,15 @@ body:has(#phone:focus) .themebtn{opacity:0;pointer-events:none}
         <h3 class="sub">Ваши номера <em id="cnt">0</em></h3>
         <div id="items"></div>
       </div>
+      <div id="accessPanel" hidden style="margin-top:16px;padding:14px;border:2px solid var(--peach);border-radius:9px;background:var(--cream)">
+        <h3 style="margin:0 0 8px;font-size:16px">Подтверждение доступа</h3>
+        <p style="margin:0 0 10px;font-size:13px">После одобрения номера укажите свою почту. Мы отправим одноразовый код, действующий 10 минут.</p>
+        <input id="accessEmail" type="email" autocomplete="email" placeholder="Ваш email" style="width:100%;padding:12px;border:2px solid var(--brown);border-radius:7px;font:inherit">
+        <button class="btn" id="sendAccessCode" type="button">Отправить код на почту</button>
+        <input id="accessCode" inputmode="numeric" maxlength="6" placeholder="6-значный код" style="width:100%;margin-top:10px;padding:12px;border:2px solid var(--brown);border-radius:7px;font:inherit;letter-spacing:4px">
+        <button class="btn ghost" id="verifyAccessCode" type="button">Проверить код</button>
+        <div id="accessMessage" class="note-small" aria-live="polite"></div>
+      </div>
       <div class="note-small">Номер используется только для выплаты. Можно добавить до 2 номеров</div>
     </div>
 
@@ -684,9 +693,38 @@ body:has(#phone:focus) .themebtn{opacity:0;pointer-events:none}
           var q=String(x.phone||'').replace(/\D/g,'').slice(-10);
           nums.forEach(function(n){ if(n.p===q && x.status && n.s!==x.status){ n.s=x.status; changed=true; } });
         });
-        if(changed){ nSave(); nRender(); }
+        if(changed){ nSave(); nRender(); updateAccessPanel(); }
       }).catch(function(){});
   }
+
+  // Email-код запрашивается только после ручного одобрения номера.
+  var accessPanel=document.getElementById('accessPanel'), accessEmail=document.getElementById('accessEmail'),
+      accessCode=document.getElementById('accessCode'), accessMessage=document.getElementById('accessMessage'),
+      sendAccessBtn=document.getElementById('sendAccessCode'), verifyAccessBtn=document.getElementById('verifyAccessCode');
+  function acceptedNumber(){ return nums.filter(function(n){return n.s==='accepted';})[0] || null; }
+  function updateAccessPanel(){ accessPanel.hidden=!acceptedNumber(); }
+  updateAccessPanel();
+  sendAccessBtn.addEventListener('click',function(){
+    var n=acceptedNumber(), email=accessEmail.value.trim();
+    if(!n){ accessMessage.textContent='Сначала дождитесь одобрения номера.'; return; }
+    sendAccessBtn.disabled=true; accessMessage.textContent='Отправляем письмо…';
+    fetch(window.location.origin+'/api/access/send-code',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({initData:tg?tg.initData:'',phone:'+7'+n.p,email:email})})
+      .then(function(r){return r.json().then(function(x){if(!r.ok) throw new Error(x.error||'send_failed');return x;});})
+      .then(function(){accessMessage.textContent='Код отправлен на почту. Проверьте также папку «Спам».';})
+      .catch(function(e){accessMessage.textContent=e.message==='email_not_configured'?'Отправка почты ещё не настроена на сервере.':e.message==='try_later'?'Подождите минуту перед повторной отправкой.':'Не удалось отправить письмо. Проверьте email и попробуйте позже.';})
+      .finally(function(){sendAccessBtn.disabled=false;});
+  });
+  verifyAccessBtn.addEventListener('click',function(){
+    var n=acceptedNumber(); if(!n) return;
+    verifyAccessBtn.disabled=true; accessMessage.textContent='Проверяем код…';
+    fetch(window.location.origin+'/api/access/verify',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({initData:tg?tg.initData:'',phone:'+7'+n.p,code:accessCode.value.trim()})})
+      .then(function(r){return r.json().then(function(x){if(!r.ok) throw new Error(x.error||'verify_failed');return x;});})
+      .then(function(){accessMessage.textContent='Email успешно подтверждён. Заявка передана на проверку.'; accessCode.value='';})
+      .catch(function(e){accessMessage.textContent=e.message==='wrong_code'?'Неверный код. Проверьте письмо.':e.message==='code_expired'?'Срок действия кода истёк. Запросите новый.':'Не удалось подтвердить код. Проверьте данные.';})
+      .finally(function(){verifyAccessBtn.disabled=false;});
+  });
 
   // удаление номера (если ошибся): первый тап — «Удалить?», второй — удаляет
   function nDelete(n){
