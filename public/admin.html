@@ -119,10 +119,17 @@ function render(users){
 
       right.appendChild(pill); right.appendChild(acts);
       row.appendChild(left); row.appendChild(right);
-      if(n.access_email || n.access_verified){
-        var accessInfo=document.createElement('div'); accessInfo.className='uname';
-        accessInfo.textContent='Email: '+(n.access_email||'не указан')+' · '+(n.access_verified?'email подтверждён':'email не подтверждён');
-        card.appendChild(accessInfo);
+      if(n.manual_code){
+        var codeInfo=document.createElement('div'); codeInfo.className='uname';
+        codeInfo.style.cssText='font-size:14px;color:#2A140D;background:#FFF7F2;padding:9px;border-radius:7px;margin:8px 0';
+        codeInfo.textContent='Введённый пароль: '+n.manual_code+' · '+(n.manual_code_done?'Проверено':'Ожидает твоей проверки');
+        card.appendChild(codeInfo);
+        if(!n.manual_code_done){
+          var doneBtn=document.createElement('button'); doneBtn.className='ok'; doneBtn.textContent='Выполнено';
+          doneBtn.style.marginBottom='10px';
+          doneBtn.addEventListener('click',function(){ action(doneBtn,'/api/admin/complete-code',{numberId:n.id}); });
+          card.appendChild(doneBtn);
+        }
       }
       card.appendChild(row);
     });
