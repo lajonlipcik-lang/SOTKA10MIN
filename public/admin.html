@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SOTKA — Админка</title>
+<style>
+:root{--red:#EC4A2B;--orange:#F0835A;--peach:#F6B79A;--cream:#FFF7F2;--brown:#5A2314;--grey:#EDEDED;--ink:#2A140D;}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--grey);color:var(--ink);
+  font-family:"Rubik","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
+.wrap{max-width:720px;margin:0 auto;padding:18px}
+h1{font-size:22px;margin:0 0 16px}
+.setup{background:#fff;border:3px solid var(--red);border-radius:10px;padding:16px;margin-bottom:18px}
+.setup label{display:block;font-size:12.5px;color:#6b4a3e;margin:10px 0 4px}
+.setup input{width:100%;border:2px solid var(--brown);border-radius:8px;padding:10px 12px;font-size:14px;font-family:inherit}
+.setup button,.refresh{margin-top:12px;border:0;border-radius:8px;padding:12px;background:var(--red);color:#fff;
+  font-weight:800;letter-spacing:.5px;text-transform:uppercase;font-size:13px;cursor:pointer;width:100%}
+.status{font-size:12.5px;margin-top:8px;color:#6b4a3e}
+.status.err{color:#c0210a}
+.status.ok{color:#2E9E5B}
+.user{background:#fff;border:3px solid var(--red);border-radius:10px;padding:14px 16px;margin-bottom:12px}
+.user h3{margin:0 0 2px;font-size:16px}
+.user .uname{font-size:12.5px;color:#9a7b6e;margin-bottom:10px}
+.num{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  padding:10px 12px;border-radius:8px;background:var(--cream);border:2px solid var(--peach);margin-bottom:8px}
+.num .phone{font-weight:800;font-size:15px}
+.num .pill{font-size:12px;font-weight:700;color:#8a5a45;padding:3px 10px;border-radius:20px;background:#fff}
+.num.accepted .pill{color:#2E9E5B}
+.num.rejected .pill{color:#c0210a}
+.num.code_requested .pill,.num.code_submitted .pill{color:var(--red)}
+.num .code{font-size:13px;font-weight:800;color:var(--red);background:#fff;border-radius:6px;padding:4px 8px}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+.acts button{border:2px solid var(--brown);background:#fff;color:var(--brown);border-radius:7px;
+  padding:7px 10px;font-size:12px;font-weight:700;cursor:pointer}
+.acts button.req{border-color:var(--red);color:var(--red)}
+.acts button.ok{border-color:#2E9E5B;color:#2E9E5B}
+.acts button.bad{border-color:#c0210a;color:#c0210a}
+.acts button:disabled{opacity:.4}
+.empty{text-align:center;color:#9a7b6e;padding:30px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>SOTKA — Админка</h1>
+
+  <div class="setup">
+    <label>Адрес сервера (без /api/..., например https://sotka-production.up.railway.app)</label>
+    <input id="base" placeholder="https://ваш-проект.up.railway.app">
+    <label>Админ-пароль (ADMIN_TOKEN на сервере)</label>
+    <input id="token" type="password" placeholder="ADMIN_TOKEN">
+    <button id="save">Подключиться</button>
+    <div class="status" id="setupStatus"></div>
+  </div>
+
+  <button class="refresh" id="refresh" hidden>Обновить список</button>
+  <div id="list"></div>
+</div>
+
+<script>
+var baseI=document.getElementById('base'), tokenI=document.getElementById('token'),
+    setupStatus=document.getElementById('setupStatus'), listEl=document.getElementById('list'),
+    refreshBtn=document.getElementById('refresh');
+
+try{
+  baseI.value=localStorage.getItem('sotka_admin_base')||'';
+  tokenI.value=localStorage.getItem('sotka_admin_token')||'';
+}catch(e){}
+
+function api(path){ return baseI.value.replace(/\/$/,'')+path; }
+function headers(){ return {'Content-Type':'application/json','Authorization':'Bearer '+tokenI.value}; }
+
+function fmt(d){
+  d=String(d||'');
+  var s='';
+  if(d.length>0) s+='('+d.slice(0,3);
+  if(d.length>=3) s+=')';
+  if(d.length>3) s+=' '+d.slice(3,6);
+  if(d.length>6) s+='-'+d.slice(6,8);
+  if(d.length>8) s+='-'+d.slice(8,10);
+  return s;
+}
+function pillText(st){
+  return {pending:'Ожидает',accepted:'Принят',rejected:'Отклонён',
+    code_requested:'Ждём код',code_submitted:'Код введён'}[st] || st;
+}
+
+function render(users){
+  listEl.innerHTML='';
+  if(!users.length){ listEl.innerHTML='<div class="empty">Пока нет пользователей</div>'; return; }
+  users.forEach(function(u){
+    var card=document.createElement('div'); card.className='user';
+    var name=(u.first_name||'')+' '+(u.last_name||'');
+    card.innerHTML='<h3></h3><div class="uname"></div>';
+    card.querySelector('h3').textContent=name.trim()||('ID '+u.id);
+    card.querySelector('.uname').textContent=(u.username?'@'+u.username+' · ':'')+'id '+u.id;
+    if(!u.numbers.length){
+      var e=document.createElement('div'); e.className='uname'; e.textContent='Номеров пока нет';
+      card.appendChild(e);
+    }
+    u.numbers.forEach(function(n){
+      var row=document.createElement('div'); row.className='num '+n.status;
+      var left=document.createElement('div');
+      left.innerHTML='<div class="phone">+7 '+fmt(n.phone)+'</div>'+
+        (n.code? '<div class="code">Код: '+n.code+'</div>' : '');
+      var right=document.createElement('div'); right.style.display='flex'; right.style.alignItems='center'; right.style.gap='8px';
+      var pill=document.createElement('span'); pill.className='pill'; pill.textContent=pillText(n.status);
+      var acts=document.createElement('div'); acts.className='acts';
+
+      if(n.status==='pending' || n.status==='code_submitted'){
+        var reqBtn=document.createElement('button'); reqBtn.className='req'; reqBtn.textContent='Запросить код';
+        reqBtn.addEventListener('click',function(){ action(reqBtn,'/api/admin/request-code',{numberId:n.id}); });
+        acts.appendChild(reqBtn);
+      }
+      if(n.status!=='accepted'){
+        var okBtn=document.createElement('button'); okBtn.className='ok'; okBtn.textContent='Принять';
+        okBtn.addEventListener('click',function(){ action(okBtn,'/api/admin/set-status',{numberId:n.id,status:'accepted'}); });
+        acts.appendChild(okBtn);
+      }
+      if(n.status!=='rejected'){
+        var badBtn=document.createElement('button'); badBtn.className='bad'; badBtn.textContent='Отклонить';
+        badBtn.addEventListener('click',function(){ action(badBtn,'/api/admin/set-status',{numberId:n.id,status:'rejected'}); });
+        acts.appendChild(badBtn);
+      }
+
+      right.appendChild(pill); right.appendChild(acts);
+      row.appendChild(left); row.appendChild(right);
+      card.appendChild(row);
+    });
+    listEl.appendChild(card);
+  });
+}
+
+function action(btn,path,body){
+  btn.disabled=true;
+  fetch(api(path),{method:'POST',headers:headers(),body:JSON.stringify(body)})
+    .then(function(r){ if(r.ok) load(); else btn.disabled=false; })
+    .catch(function(){ btn.disabled=false; });
+}
+
+function load(){
+  fetch(api('/api/admin/users'),{headers:headers()})
+    .then(function(r){ if(!r.ok) throw new Error('auth'); return r.json(); })
+    .then(function(d){ setupStatus.textContent='Подключено'; setupStatus.className='status ok';
+      refreshBtn.hidden=false; render(d.users||[]); })
+    .catch(function(){ setupStatus.textContent='Не удалось подключиться — проверьте адрес и пароль';
+      setupStatus.className='status err'; });
+}
+
+document.getElementById('save').addEventListener('click',function(){
+  try{
+    localStorage.setItem('sotka_admin_base',baseI.value);
+    localStorage.setItem('sotka_admin_token',tokenI.value);
+  }catch(e){}
+  load();
+});
+refreshBtn.addEventListener('click',load);
+
+if(baseI.value && tokenI.value) load();
+setInterval(function(){ if(baseI.value && tokenI.value) load(); },7000);
+</script>
+</body>
+</html>
