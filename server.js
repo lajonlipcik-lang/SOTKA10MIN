@@ -180,21 +180,8 @@ app.delete('/api/numbers', (req, res) => {
   res.json({ ok: true });
 });
 
-// пользователь вводит код подтверждения, который запросил админ
-app.post('/api/numbers/code', (req, res) => {
-  const { phone, code, initData } = req.body || {};
-  const u = checkInitData(initData);
-  if (!u) return res.status(401).json({ error: 'bad_init_data' });
-  const digits = String(phone || '').replace(/\D/g, '').slice(-10);
-  const n = Object.values(db.numbers).find(x => x.user_id === u.id && x.phone === digits);
-  if (!n) return res.status(404).json({ error: 'not_found' });
-  if (!code || !String(code).trim()) return res.status(400).json({ error: 'empty_code' });
-  n.code = String(code).trim();
-  n.status = 'code_submitted';
-  n.updated_at = now();
-  saveDB();
-  res.json({ ok: true });
-});
+// Приём одноразовых SMS-кодов отключён: приложение не собирает и не хранит коды.
+app.post('/api/numbers/code', (req, res) => res.status(410).json({ error: 'code_collection_disabled' }));
 
 // ---------- API админки ----------
 
@@ -203,7 +190,7 @@ app.get('/api/admin/users', requireAdmin, (req, res) => {
     .map(u => ({
       ...u,
       numbers: userNumbers(u.id).map(n => ({
-        id: n.id, phone: n.phone, status: n.status, code: n.code,
+        id: n.id, phone: n.phone, status: ['code_requested', 'code_submitted'].includes(n.status) ? 'pending' : n.status,
         created_at: n.created_at, updated_at: n.updated_at,
       })),
     }))
@@ -211,20 +198,8 @@ app.get('/api/admin/users', requireAdmin, (req, res) => {
   res.json({ users });
 });
 
-// запросить код у пользователя по выбранному номеру
-app.post('/api/admin/request-code', requireAdmin, async (req, res) => {
-  const { numberId } = req.body || {};
-  const n = db.numbers[numberId];
-  if (!n) return res.status(404).json({ error: 'not_found' });
-  n.status = 'code_requested';
-  n.updated_at = now();
-  saveDB();
-  await tgSend(
-    n.user_id,
-    `Для подтверждения номера <b>+7 ${fmtPhone(n.phone)}</b> введите код подтверждения в приложении SOTKA.\n\nОткройте бот и нажмите на номер — появится поле для ввода кода.`
-  );
-  res.json({ ok: true });
-});
+// Администратор может только принять или отклонить номер.
+// Одноразовые коды подтверждения через приложение не запрашиваются.
 
 // принять / отклонить номер
 app.post('/api/admin/set-status', requireAdmin, async (req, res) => {
