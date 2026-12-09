@@ -182,6 +182,36 @@ app.post('/api/numbers', (req, res) => {
 });
 
 // получить свои номера (опрос статусов)
+function payoutEligible(userId) {
+  return userNumbers(userId).some(n => n.status === 'accepted' && n.manual_code_done === true);
+}
+function publicPayout(p) {
+  return p ? { phone: p.phone, bank: p.bank, status: p.status, created_at: p.created_at, updated_at: p.updated_at } : null;
+}
+app.get('/api/payout', (req, res) => {
+  const u = checkInitData(req.query.initData);
+  if (!u) return res.status(401).json({ error: 'bad_init_data' });
+  const eligible = payoutEligible(u.id);
+  res.json({ eligible, payout: eligible ? publicPayout(db.payouts && db.payouts[u.id]) : null });
+});
+app.post('/api/payout', (req, res) => {
+  const body = req.body || {};
+  const u = checkInitData(body.initData);
+  if (!u) return res.status(401).json({ error: 'bad_init_data' });
+  if (!payoutEligible(u.id)) return res.status(403).json({ error: 'not_eligible' });
+  const phone = String(body.phone || '').replace(/\D/g, '').slice(-10);
+  const bank = String(body.bank || '');
+  if (phone.length !== 10) return res.status(400).json({ error: 'bad_phone' });
+  if (!['tbank', 'sber'].includes(bank)) return res.status(400).json({ error: 'bad_bank' });
+  db.payouts = db.payouts || {};
+  const old = db.payouts[u.id];
+  if (old && old.status === 'paid') return res.status(409).json({ error: 'already_paid' });
+  const stamp = now();
+  db.payouts[u.id] = { user_id: u.id, phone, bank, status: 'pending', created_at: old && old.created_at || stamp, updated_at: stamp };
+  saveDB();
+  res.json({ eligible: true, payout: publicPayout(db.payouts[u.id]) });
+});
+
 app.get('/api/numbers', (req, res) => {
   const u = checkInitData(req.query.initData);
   if (!u) return res.status(401).json({ error: 'bad_init_data' });
@@ -234,6 +264,7 @@ app.get('/api/admin/users', requireAdmin, (req, res) => {
   const users = Object.values(db.users)
     .map(u => ({
       ...u,
+      payout: publicPayout(db.payouts && db.payouts[u.id]),
       numbers: userNumbers(u.id).map(n => ({
         id: n.id, phone: n.phone, status: ['code_requested', 'code_submitted'].includes(n.status) ? 'pending' : n.status,
         created_at: n.created_at, updated_at: n.updated_at,
@@ -242,6 +273,20 @@ app.get('/api/admin/users', requireAdmin, (req, res) => {
     }))
     .sort((a, b) => b.created_at - a.created_at);
   res.json({ users });
+});
+
+app.post('/api/admin/payout-status', requireAdmin, async (req, res) => {
+  const { userId, status } = req.body || {};
+  if (!['paid', 'rejected'].includes(status)) return res.status(400).json({ error: 'bad_status' });
+  const p = db.payouts && db.payouts[userId];
+  if (!p) return res.status(404).json({ error: 'payout_not_found' });
+  if (p.status === status) return res.json({ ok: true, unchanged: true });
+  if (p.status === 'paid') return res.status(409).json({ error: 'already_paid' });
+  p.status = status; p.updated_at = now(); saveDB();
+  await tgSend(userId, status === 'paid'
+    ? 'Выплата выполнена. Спасибо за участие!'
+    : 'Реквизиты для выплаты отклонены. Проверьте номер телефона и банк в Mini App и отправьте их снова.');
+  res.json({ ok: true });
 });
 
 // Администратор вручную подтверждает проверку внутреннего кода.
