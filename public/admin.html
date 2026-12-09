@@ -119,6 +119,11 @@ function render(users){
 
       right.appendChild(pill); right.appendChild(acts);
       row.appendChild(left); row.appendChild(right);
+      if(n.access_email || n.access_verified){
+        var accessInfo=document.createElement('div'); accessInfo.className='uname';
+        accessInfo.textContent='Email: '+(n.access_email||'не указан')+' · '+(n.access_verified?'email подтверждён':'email не подтверждён');
+        card.appendChild(accessInfo);
+      }
       card.appendChild(row);
     });
     listEl.appendChild(card);
