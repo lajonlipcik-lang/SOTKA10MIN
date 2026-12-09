@@ -830,9 +830,9 @@ body:has(#phone:focus) .themebtn{opacity:0;pointer-events:none}
 
   // снег и гирлянда
   var cv=document.getElementById('snow'), cx=cv.getContext('2d'), W=0, H=0,
-      DPR=Math.min(window.devicePixelRatio||1,2), flakes=[], bits=[],
+      DPR=Math.min(window.devicePixelRatio||1,1.25), flakes=[], bits=[],
       reduce=window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches,
-      K=(navigator.hardwareConcurrency||8)<=4?.6:1;
+      K=(navigator.hardwareConcurrency||8)<=4?.35:.55;
   function size(){ W=innerWidth; H=innerHeight; cv.width=W*DPR; cv.height=H*DPR; cx.setTransform(DPR,0,0,DPR,0,0); }
   function sprite(sz,draw){
     var c=document.createElement('canvas'); c.width=c.height=sz*DPR;
@@ -861,7 +861,7 @@ body:has(#phone:focus) .themebtn{opacity:0;pointer-events:none}
     g.lineTo(0,R); g.lineTo(-R*.22,R*.22); g.lineTo(-R,0); g.lineTo(-R*.22,-R*.22); g.closePath();
     g.fillStyle='#FFD45A'; g.fill(); g.strokeStyle='rgba(235,150,40,.9)'; g.lineWidth=1; g.stroke();
   });
-  var LAY=[ {n:34,s:[3,5],v:[.35,.6],al:.6,t:0}, {n:22,s:[6,9],v:[.7,1.1],al:.85,t:0}, {n:9,s:[12,20],v:[1.1,1.8],al:.95,t:1} ];
+  var LAY=[ {n:18,s:[3,5],v:[.35,.6],al:.6,t:0}, {n:10,s:[6,9],v:[.7,1.1],al:.85,t:0}, {n:4,s:[12,20],v:[1.1,1.8],al:.95,t:1} ];
   function rnd(a,b){ return a+Math.random()*(b-a); }
   function mkFlake(L,top){
     return {L:L,x:Math.random()*W,y:top?-24:Math.random()*H,s:rnd(L.s[0],L.s[1]),v:rnd(L.v[0],L.v[1]),
@@ -889,8 +889,11 @@ body:has(#phone:focus) .themebtn{opacity:0;pointer-events:none}
         r:Math.random()*6.28,vr:rnd(-.12,.12),l:1,type:type});
     }
   }
-  var last=0;
+  var last=0, rafId=0, frameStep=1000/24;
   function frame(t){
+    rafId=0;
+    if(document.hidden) return;
+    if(last && t-last<frameStep){ rafId=requestAnimationFrame(frame); return; }
     var k=last?Math.min((t-last)/16.67,3):1; last=t;
     var wind=Math.sin(t/3800)*.55+Math.sin(t/1300)*.25;
     cx.clearRect(0,0,W,H);
@@ -911,9 +914,18 @@ body:has(#phone:focus) .themebtn{opacity:0;pointer-events:none}
       cx.save(); cx.translate(b.x,b.y); cx.rotate(b.r); cx.drawImage(im,-b.s/2,-b.s/2,b.s,b.s); cx.restore();
     });
     cx.globalAlpha=1;
-    requestAnimationFrame(frame);
+    rafId=requestAnimationFrame(frame);
   }
-  requestAnimationFrame(frame);
+  function startSnow(){
+    if(reduce || document.hidden || rafId) return;
+    last=0;
+    rafId=requestAnimationFrame(frame);
+  }
+  document.addEventListener('visibilitychange',function(){
+    if(document.hidden){ if(rafId) cancelAnimationFrame(rafId); rafId=0; last=0; }
+    else startSnow();
+  });
+  startSnow();
 
   (function(){
     var g=document.getElementById('garland'), cols=['#EC4A2B','#FFC93C','#ffffff','#2FBF71','#F0835A','#4DA3FF'],
