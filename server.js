@@ -269,6 +269,8 @@ app.post('/api/admin/set-status', requireAdmin, async (req, res) => {
   }
   const n = db.numbers[numberId];
   if (!n) return res.status(404).json({ error: 'not_found' });
+  // Повторный запрос того же действия не должен дублировать уведомление в Telegram.
+  if (n.status === status) return res.json({ ok: true, unchanged: true });
   n.status = status;
   n.updated_at = now();
   saveDB();
