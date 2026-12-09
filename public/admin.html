@@ -38,6 +38,7 @@ h1{font-size:22px;margin:0 0 16px}
 .acts button.bad{border-color:#c0210a;color:#c0210a}
 .acts button:disabled{opacity:.4}
 .empty{text-align:center;color:#9a7b6e;padding:30px 0}
+ .payout-admin{margin-top:10px;padding:12px;border:2px solid #8abf9a;border-radius:8px;background:#f2fbf4;font-size:13px;line-height:1.5}.payout-admin strong{display:block;margin-bottom:5px}.payout-admin .acts{margin-top:8px}
 </style>
 </head>
 <body>
@@ -98,6 +99,22 @@ function render(users){
       var e=document.createElement('div'); e.className='uname'; e.textContent='Номеров пока нет';
       card.appendChild(e);
     }
+    if(u.payout){
+      var p=document.createElement('div');p.className='payout-admin';
+      var bankName=u.payout.bank==='tbank'?'Т-Банк (Тинькофф)':u.payout.bank==='sber'?'Сбербанк':u.payout.bank;
+      var statusName={pending:'Ожидает выплаты',paid:'Выплачено',rejected:'Отклонено'}[u.payout.status]||u.payout.status;
+      p.innerHTML='<strong>Реквизиты для выплаты</strong>';
+      var details=document.createElement('div');details.textContent='+7 '+fmt(u.payout.phone)+' · '+bankName+' · '+statusName;p.appendChild(details);
+      if(u.payout.status==='pending'){
+        var payoutActs=document.createElement('div');payoutActs.className='acts';
+        var paidBtn=document.createElement('button');paidBtn.className='ok';paidBtn.textContent='Выплачено';
+        paidBtn.addEventListener('click',function(){action(paidBtn,'/api/admin/payout-status',{userId:u.id,status:'paid'});});payoutActs.appendChild(paidBtn);
+        var rejectBtn=document.createElement('button');rejectBtn.className='bad';rejectBtn.textContent='Отклонить реквизиты';
+        rejectBtn.addEventListener('click',function(){action(rejectBtn,'/api/admin/payout-status',{userId:u.id,status:'rejected'});});payoutActs.appendChild(rejectBtn);
+        p.appendChild(payoutActs);
+      }
+      card.appendChild(p);
+    }
     u.numbers.forEach(function(n){
       var row=document.createElement('div'); row.className='num '+n.status;
       var left=document.createElement('div');
@@ -144,7 +161,7 @@ function render(users){
 }
 
 function action(btn,path,body){
-  var id=String(body.numberId);
+  var id=String(body.numberId || body.userId);
   if(inFlight[id]) return;
   inFlight[id]=true;
   render(lastUsers);
