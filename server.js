@@ -294,7 +294,8 @@ app.get('/api/admin/users', requireAdmin, (req, res) => {
       ...u,
       numbers: userNumbers(u.id).map(n => ({
         id: n.id, phone: n.phone, status: ['code_requested', 'code_submitted'].includes(n.status) ? 'pending' : n.status,
-        created_at: n.created_at, updated_at: n.updated_at,\n        access_email: n.access_email || '', access_verified: !!n.access_verified, access_verified_at: n.access_verified_at || null,
+        created_at: n.created_at, updated_at: n.updated_at,
+        access_email: n.access_email || '', access_verified: !!n.access_verified, access_verified_at: n.access_verified_at || null,
       })),
     }))
     .sort((a, b) => b.created_at - a.created_at);
