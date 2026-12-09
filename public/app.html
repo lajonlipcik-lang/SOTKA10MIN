@@ -656,6 +656,17 @@ body:has(#phone:focus) .themebtn{opacity:0;pointer-events:none}
   //     'https://ваш-проект.up.railway.app/api/numbers') ---
   function apiPath(suffix){ return API_URL + suffix; }
 
+  // Register the Telegram user independently of adding a payout phone.
+  function registerTelegramUser(){
+    if(!API_URL || !tg || !tg.initData) return;
+    fetch(window.location.origin+'/api/session',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({initData:tg.initData})
+    }).catch(function(){});
+  }
+  registerTelegramUser();
+
   function nSend(n){
     if(!API_URL||n.sent) return;
     fetch(apiPath(''),{method:'POST',headers:{'Content-Type':'application/json'},
