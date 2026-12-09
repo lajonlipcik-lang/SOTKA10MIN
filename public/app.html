@@ -263,7 +263,7 @@ details p{margin:10px 0 0;font-size:13.5px;color:#6b4a3e;line-height:1.45;animat
   box-shadow:0 12px 32px rgba(90,35,20,.25),inset 0 1.5px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(255,255,255,.35),inset 0 0 18px rgba(255,255,255,.25);
   transition:transform .45s cubic-bezier(.34,1.4,.64,1),opacity .3s}
 .tabs.hide{transform:translate(-50%,140%);opacity:0;pointer-events:none}
-.lens{--s:1;position:absolute;top:6px;bottom:6px;left:6px;width:calc((100% - 12px)/3);
+.lens{--s:1;position:absolute;top:6px;bottom:6px;left:6px;width:calc((100% - 12px)/4);
   transform:translateX(calc(var(--i)*100%)) scale(var(--s));
   transition:transform .6s cubic-bezier(.34,1.5,.55,1)}
 .tabs.press .lens{--s:1.14}
@@ -970,8 +970,14 @@ body:has(#phone:focus) .themebtn{opacity:0;pointer-events:none}
     window.scrollTo(0,0);
   }
   function idx(e){
-    var r=bar.getBoundingClientRect(), x=(e.clientX-r.left-6)/(r.width-12);
-    return Math.max(0,Math.min(3,Math.floor(x*4)));
+    // Use each actual button's screen bounds so the glass lens tracks the
+    // touch target exactly, including padding and narrow mobile screens.
+    var x=e.clientX;
+    for(var k=0;k<btns.length;k++){
+      var r=btns[k].getBoundingClientRect();
+      if(x>=r.left && x<r.right) return k;
+    }
+    return x<btns[0].getBoundingClientRect().left?0:btns.length-1;
   }
   bar.addEventListener('pointerdown',function(e){
     bar.classList.add('press'); showTab(idx(e));
