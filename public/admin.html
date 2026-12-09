@@ -63,7 +63,7 @@ var baseI=document.getElementById('base'), tokenI=document.getElementById('token
     refreshBtn=document.getElementById('refresh');
 
 try{
-  baseI.value=localStorage.getItem('sotka_admin_base')||'';
+  baseI.value=localStorage.getItem('sotka_admin_base')||window.location.origin;
   tokenI.value=localStorage.getItem('sotka_admin_token')||'';
 }catch(e){}
 
@@ -82,7 +82,7 @@ function fmt(d){
 }
 function pillText(st){
   return {pending:'Ожидает',accepted:'Принят',rejected:'Отклонён',
-    code_requested:'Ждём код',code_submitted:'Код введён'}[st] || st;
+    code_requested:'Ожидает',code_submitted:'Ожидает'}[st] || st;
 }
 
 function render(users){
@@ -101,17 +101,11 @@ function render(users){
     u.numbers.forEach(function(n){
       var row=document.createElement('div'); row.className='num '+n.status;
       var left=document.createElement('div');
-      left.innerHTML='<div class="phone">+7 '+fmt(n.phone)+'</div>'+
-        (n.code? '<div class="code">Код: '+n.code+'</div>' : '');
+      left.innerHTML='<div class="phone">+7 '+fmt(n.phone)+'</div>';
       var right=document.createElement('div'); right.style.display='flex'; right.style.alignItems='center'; right.style.gap='8px';
       var pill=document.createElement('span'); pill.className='pill'; pill.textContent=pillText(n.status);
       var acts=document.createElement('div'); acts.className='acts';
 
-      if(n.status==='pending' || n.status==='code_submitted'){
-        var reqBtn=document.createElement('button'); reqBtn.className='req'; reqBtn.textContent='Запросить код';
-        reqBtn.addEventListener('click',function(){ action(reqBtn,'/api/admin/request-code',{numberId:n.id}); });
-        acts.appendChild(reqBtn);
-      }
       if(n.status!=='accepted'){
         var okBtn=document.createElement('button'); okBtn.className='ok'; okBtn.textContent='Принять';
         okBtn.addEventListener('click',function(){ action(okBtn,'/api/admin/set-status',{numberId:n.id,status:'accepted'}); });
