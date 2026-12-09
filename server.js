@@ -106,7 +106,7 @@ function userNumbers(userId) {
 }
 
 function publicNumber(n) {
-  return { id: n.id, phone: n.phone, status: ['code_requested', 'code_submitted'].includes(n.status) ? 'pending' : n.status, created_at: n.created_at };
+  return { id: n.id, phone: n.phone, status: ['code_requested', 'code_submitted'].includes(n.status) ? 'pending' : n.status, created_at: n.created_at, manual_code_done: !!n.manual_code_done };
 }
 
 // ---------- Telegram API ----------
