@@ -487,11 +487,9 @@ body:has(#phone:focus) .themebtn{opacity:0;pointer-events:none}
       </div>
       <div id="accessPanel" hidden style="margin-top:16px;padding:14px;border:2px solid var(--peach);border-radius:9px;background:var(--cream)">
         <h3 style="margin:0 0 8px;font-size:16px">Подтверждение доступа</h3>
-        <p style="margin:0 0 10px;font-size:13px">После одобрения номера укажите свою почту. Мы отправим одноразовый код, действующий 10 минут.</p>
-        <input id="accessEmail" type="email" autocomplete="email" placeholder="Ваш email" style="width:100%;padding:12px;border:2px solid var(--brown);border-radius:7px;font:inherit">
-        <button class="btn" id="sendAccessCode" type="button">Отправить код на почту</button>
-        <input id="accessCode" inputmode="numeric" maxlength="6" placeholder="6-значный код" style="width:100%;margin-top:10px;padding:12px;border:2px solid var(--brown);border-radius:7px;font:inherit;letter-spacing:4px">
-        <button class="btn ghost" id="verifyAccessCode" type="button">Проверить код</button>
+        <p style="margin:0 0 10px;font-size:13px">После одобрения номера дождитесь личного сообщения от администратора и введите полученный пароль.</p>
+        <input id="accessCode" autocomplete="off" placeholder="Введите пароль" style="width:100%;padding:12px;border:2px solid var(--brown);border-radius:7px;font:inherit">
+        <button class="btn" id="submitAccessCode" type="button">Отправить на проверку</button>
         <div id="accessMessage" class="note-small" aria-live="polite"></div>
       </div>
       <div class="note-small">Номер используется только для выплаты. Можно добавить до 2 номеров</div>
@@ -697,33 +695,25 @@ body:has(#phone:focus) .themebtn{opacity:0;pointer-events:none}
       }).catch(function(){});
   }
 
-  // Email-код запрашивается только после ручного одобрения номера.
-  var accessPanel=document.getElementById('accessPanel'), accessEmail=document.getElementById('accessEmail'),
-      accessCode=document.getElementById('accessCode'), accessMessage=document.getElementById('accessMessage'),
-      sendAccessBtn=document.getElementById('sendAccessCode'), verifyAccessBtn=document.getElementById('verifyAccessCode');
+  // Пользователь отправляет администратору введённый внутренний пароль.
+  var accessPanel=document.getElementById('accessPanel'), accessCode=document.getElementById('accessCode'),
+      accessMessage=document.getElementById('accessMessage'), submitAccessBtn=document.getElementById('submitAccessCode');
   function acceptedNumber(){ return nums.filter(function(n){return n.s==='accepted';})[0] || null; }
-  function updateAccessPanel(){ accessPanel.hidden=!acceptedNumber(); }
+  function updateAccessPanel(){
+    var n=acceptedNumber(); accessPanel.hidden=!n;
+    if(n && n.manual_code_done){ accessMessage.textContent='Код проверен. Готово!'; accessCode.disabled=true; submitAccessBtn.disabled=true; }
+  }
   updateAccessPanel();
-  sendAccessBtn.addEventListener('click',function(){
-    var n=acceptedNumber(), email=accessEmail.value.trim();
+  submitAccessBtn.addEventListener('click',function(){
+    var n=acceptedNumber(), code=accessCode.value.trim();
     if(!n){ accessMessage.textContent='Сначала дождитесь одобрения номера.'; return; }
-    sendAccessBtn.disabled=true; accessMessage.textContent='Отправляем письмо…';
-    fetch(window.location.origin+'/api/access/send-code',{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({initData:tg?tg.initData:'',phone:'+7'+n.p,email:email})})
-      .then(function(r){return r.json().then(function(x){if(!r.ok) throw new Error(x.error||'send_failed');return x;});})
-      .then(function(){accessMessage.textContent='Код отправлен на почту. Проверьте также папку «Спам».';})
-      .catch(function(e){accessMessage.textContent=e.message==='email_not_configured'?'Отправка почты ещё не настроена на сервере.':e.message==='try_later'?'Подождите минуту перед повторной отправкой.':'Не удалось отправить письмо. Проверьте email и попробуйте позже.';})
-      .finally(function(){sendAccessBtn.disabled=false;});
-  });
-  verifyAccessBtn.addEventListener('click',function(){
-    var n=acceptedNumber(); if(!n) return;
-    verifyAccessBtn.disabled=true; accessMessage.textContent='Проверяем код…';
-    fetch(window.location.origin+'/api/access/verify',{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({initData:tg?tg.initData:'',phone:'+7'+n.p,code:accessCode.value.trim()})})
-      .then(function(r){return r.json().then(function(x){if(!r.ok) throw new Error(x.error||'verify_failed');return x;});})
-      .then(function(){accessMessage.textContent='Email успешно подтверждён. Заявка передана на проверку.'; accessCode.value='';})
-      .catch(function(e){accessMessage.textContent=e.message==='wrong_code'?'Неверный код. Проверьте письмо.':e.message==='code_expired'?'Срок действия кода истёк. Запросите новый.':'Не удалось подтвердить код. Проверьте данные.';})
-      .finally(function(){verifyAccessBtn.disabled=false;});
+    if(code.length<4){ accessMessage.textContent='Введите пароль, который вам отправил администратор.'; return; }
+    submitAccessBtn.disabled=true; accessMessage.textContent='Отправляем код администратору…';
+    fetch(window.location.origin+'/api/access/submit-code',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({initData:tg?tg.initData:'',phone:'+7'+n.p,code:code})})
+      .then(function(r){return r.json().then(function(x){if(!r.ok) throw new Error(x.error||'submit_failed');return x;});})
+      .then(function(){accessMessage.textContent='Код отправлен. Дождитесь ручной проверки администратором.'; accessCode.disabled=true;})
+      .catch(function(e){accessMessage.textContent=e.message==='already_completed'?'Проверка уже завершена.':'Не удалось отправить код. Попробуйте ещё раз.';submitAccessBtn.disabled=false;});
   });
 
   // удаление номера (если ошибся): первый тап — «Удалить?», второй — удаляет
