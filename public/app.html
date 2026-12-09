@@ -602,6 +602,22 @@ body:has(#phone:focus) .themebtn{opacity:0;pointer-events:none}
   });
   phone.addEventListener('focus', function(){ look(digits(phone.value).length||1); });
 
+  // Закрывать экранную клавиатуру при тапе в любом месте вне активного поля.
+  // Работает и для поля номера, и для поля внутреннего кода.
+  document.addEventListener('pointerdown', function(e){
+    var active = document.activeElement;
+    if (!active || !/^(INPUT|TEXTAREA)$/.test(active.tagName)) return;
+    if (e.target === active || active.contains(e.target)) return;
+    active.blur();
+  }, true);
+  // Дополнительное закрытие клавиатуры по Escape / Done на поддерживаемых клавиатурах.
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape' && document.activeElement &&
+        /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) {
+      document.activeElement.blur();
+    }
+  });
+
   // база номеров: хранится у каждого пользователя отдельно
   // API_URL — адрес вашего бэкенда на Railway + /api/numbers.
   // Пример: 'https://sotka-production.up.railway.app/api/numbers'
