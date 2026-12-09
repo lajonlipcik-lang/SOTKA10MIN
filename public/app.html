@@ -773,7 +773,7 @@ body:has(#phone:focus) .themebtn{opacity:0;pointer-events:none}
     var f=itemsEl.firstChild; if(f && f.scrollIntoView){ f.scrollIntoView({behavior:'smooth',block:'nearest'}); }
   });
 
-  nLoad(function(a){ nums=a; nRender(); if(API_URL){ nPoll(); setInterval(nPoll,6000); } });
+  nLoad(function(a){ nums=a; nRender(); updateAccessPanel(); if(API_URL){ nPoll(); setInterval(nPoll,6000); } });
 
   phone.addEventListener('keydown', function(e){ if(e.key==='Enter') go.click(); });
 
