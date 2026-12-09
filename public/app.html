@@ -264,8 +264,7 @@ details p{margin:10px 0 0;font-size:13.5px;color:#6b4a3e;line-height:1.45;animat
   transition:transform .45s cubic-bezier(.34,1.4,.64,1),opacity .3s}
 .tabs.hide{transform:translate(-50%,140%);opacity:0;pointer-events:none}
 .lens{--s:1;position:absolute;top:6px;bottom:6px;left:6px;width:calc((100% - 12px)/4);
-  transform:translateX(calc(var(--i)*100%)) scale(var(--s));
-  transition:transform .6s cubic-bezier(.34,1.5,.55,1)}
+  transform:scale(var(--s));transition:left .28s cubic-bezier(.2,.9,.3,1),width .28s ease,transform .25s cubic-bezier(.34,1.5,.55,1);pointer-events:none}
 .tabs.press .lens{--s:1.14}
 .lens i{display:block;width:100%;height:100%;border-radius:30px;
   background:linear-gradient(180deg,rgba(255,255,255,.7),rgba(255,255,255,.2) 60%,rgba(255,220,205,.35));
@@ -509,31 +508,31 @@ body:has(#phone:focus) .themebtn{opacity:0;pointer-events:none}
 <main class="wrap view" id="v2">
   <div class="banner mini"><div class="logo">SOTKA<small>10 MIN</small></div></div>
   <h2 class="h2">Как это работает</h2>
-
   <div class="tl">
-    <div class="ti" style="--d:.1s"><div class="dot">1</div><div class="box"><strong>Выберите партнёра</strong><span>Откройте ссылку на нужного партнёра в ЛС группы.</span></div></div>
-    <div class="ti" style="--d:.2s"><div class="dot">2</div><div class="box"><strong>Зарегистрируйтесь сами</strong><span>Создайте аккаунт на свои данные и свой номер.</span></div></div>
-    <div class="ti" style="--d:.3s"><div class="dot">3</div><div class="box"><strong>Получите сотку</strong><span>После подтверждения регистрации переводим 100 рублей, обычно за 10 минут.</span></div></div>
+    <div class="ti" style="--d:.1s"><div class="dot">1</div><div class="box"><strong>Оставьте заявку</strong><span>Введите свой номер телефона в Mini App и отправьте заявку на проверку.</span></div></div>
+    <div class="ti" style="--d:.2s"><div class="dot">2</div><div class="box"><strong>Дождитесь проверки</strong><span>Администратор вручную проверит вашу заявку и примет решение.</span></div></div>
+    <div class="ti" style="--d:.3s"><div class="dot">3</div><div class="box"><strong>Получите код и выплату</strong><span>После одобрения заявки получите код, введите его в поле приложения и получите выплату от 100 до 200 рублей.</span></div></div>
   </div>
-
   <div class="need">
-    <h3>Что нужно</h3>
-    <div class="chk" style="--d:.8s"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Свой российский номер, виртуальные номера с сайтов не подходят.</span></div>
-    <div class="chk" style="--d:1s"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Регистрация только на себя, на чужие данные нельзя.</span></div>
-    <div class="chk" style="--d:1.2s"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Возраст от 18 лет.</span></div>
+    <h3>Условия участия</h3>
+    <div class="chk"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Указывайте только свой действующий номер телефона.</span></div>
+    <div class="chk"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Используйте только собственные данные.</span></div>
+    <div class="chk"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Все действия выполняйте самостоятельно.</span></div>
+    <div class="chk"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Не используйте чужие номера и данные других людей.</span></div>
+    <div class="chk"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Участвуйте добровольно.</span></div>
+    <div class="chk"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Каждая заявка проверяется администратором вручную.</span></div>
+    <div class="chk"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Размер выплаты составляет от 100 до 200 рублей.</span></div>
   </div>
-
-  <h3 class="sub">Партнёры</h3>
-  <div class="partners" id="partners"></div>
-  <p class="fine">Участие добровольное. Условия выплаты и правила партнёров смотрите в ЛС группы.</p>
 </main>
 
 <main class="wrap view" id="v3">
   <div class="banner mini"><div class="logo">SOTKA<small>10 MIN</small></div></div>
   <h2 class="h2">Частые вопросы</h2>
-  <details><summary>Сколько ждать выплату?</summary><p>Около 10 минут после проверки заявки.</p></details>
-  <details><summary>Зачем нужен номер телефона?</summary><p>По нему мы отправляем выплату и связываемся с вами.</p></details>
-  <details><summary>Куда писать, если что-то пошло не так?</summary><p>В личные сообщения группы, мы ответим как можно скорее.</p></details>
+  <details><summary>Сколько ждать проверки?</summary><p>Заявки проверяются вручную. Время ожидания зависит от количества заявок.</p></details>
+  <details><summary>Что делать, если номер не подошёл?</summary><p>Вы сможете отправить другой номер.</p></details>
+  <details><summary>Кто принимает решение по заявке?</summary><p>Администратор проверяет заявку и принимает решение об одобрении или отклонении.</p></details>
+  <details><summary>Как получить выплату?</summary><p>После одобрения заявки получите код, введите его в поле приложения и дождитесь выплаты.</p></details>
+  <details><summary>Сколько можно получить?</summary><p>Размер выплаты составляет от 100 до 200 рублей.</p></details>
 </main>
 
 <main class="wrap view" id="v4">
@@ -958,15 +957,24 @@ body:has(#phone:focus) .themebtn{opacity:0;pointer-events:none}
   // жидкие вкладки
   var bar=document.getElementById('tabs'), btns=bar.querySelectorAll('button'),
       views=[document.getElementById('v1'),document.getElementById('v2'),document.getElementById('v3'),document.getElementById('v4')], cur=0;
+  var lens=bar.querySelector('.lens');
+  function positionLens(i,animate){
+    var br=bar.getBoundingClientRect(), rr=btns[i].getBoundingClientRect();
+    lens.style.left=(rr.left-br.left)+'px';
+    lens.style.width=rr.width+'px';
+    lens.style.transform='scale('+(bar.classList.contains('press')?'1.08':'1')+')';
+    if(animate){var ji=lens.querySelector('i');ji.style.animation='none';void ji.offsetWidth;ji.style.animation='';}
+  }
   function showTab(i){
-    if(i===cur) return; cur=i; if(i===3) loadPayout();
-    bar.style.setProperty('--i',i);
-    btns.forEach(function(b,k){ b.classList.toggle('on',k===i); });
-    views.forEach(function(v,k){ v.classList.toggle('active',k===i); });
-    var j=bar.querySelector('.lens i'); j.style.animation='none'; void j.offsetWidth; j.style.animation='';
-    try{ tg && tg.HapticFeedback && tg.HapticFeedback.selectionChanged(); }catch(e){}
-    var rb=bar.getBoundingClientRect();
-    burst(rb.left+6+(rb.width-12)*(i+.5)/4, rb.top+6, 24);
+    i=Math.max(0,Math.min(btns.length-1,i));
+    var changed=i!==cur; cur=i; if(i===3) loadPayout();
+    btns.forEach(function(b,k){b.classList.toggle('on',k===i);});
+    views.forEach(function(v,k){v.classList.toggle('active',k===i);});
+    positionLens(i,changed);
+    if(!changed)return;
+    try{tg&&tg.HapticFeedback&&tg.HapticFeedback.selectionChanged();}catch(e){}
+    var rr=btns[i].getBoundingClientRect();
+    burst(rr.left+rr.width/2,rr.top+6,24);
     window.scrollTo(0,0);
   }
   function idx(e){
@@ -981,10 +989,12 @@ body:has(#phone:focus) .themebtn{opacity:0;pointer-events:none}
   }
   bar.addEventListener('pointerdown',function(e){
     bar.classList.add('press'); showTab(idx(e));
-    try{ bar.setPointerCapture(e.pointerId); }catch(_){}
+    try{bar.setPointerCapture(e.pointerId);}catch(_){}
   });
-  bar.addEventListener('pointermove',function(e){ if(bar.classList.contains('press')) showTab(idx(e)); });
-  ['pointerup','pointercancel'].forEach(function(ev){ bar.addEventListener(ev,function(){ bar.classList.remove('press'); }); });
+  bar.addEventListener('pointermove',function(e){if(bar.classList.contains('press'))showTab(idx(e));});
+  ['pointerup','pointercancel','lostpointercapture'].forEach(function(ev){bar.addEventListener(ev,function(){bar.classList.remove('press');positionLens(cur,false);});});
+  window.addEventListener('resize',function(){positionLens(cur,false);});
+  positionLens(cur,false);
   btns.forEach(function(b,k){ b.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' ') showTab(k); }); });
   phone.addEventListener('focus',function(){ bar.classList.add('hide'); document.getElementById('hill').classList.add('hide'); });
   phone.addEventListener('blur',function(){ bar.classList.remove('hide'); document.getElementById('hill').classList.remove('hide'); });
