@@ -146,6 +146,18 @@ function requireAdmin(req, res, next) {
 }
 
 // Register a Telegram Mini App user as soon as the app opens.
+// Получить номер, добровольно переданный пользователем через Telegram requestContact.
+app.get('/api/telegram-contact', (req, res) => {
+  const u = checkInitData(req.query.initData);
+  if (!u) return res.status(401).json({ error: 'bad_init_data' });
+  const entry = db.telegramContacts && db.telegramContacts[u.id];
+  if (!entry) return res.json({ ready: false });
+  // Контакт выдаётся Mini App один раз и только владельцу Telegram-аккаунта.
+  delete db.telegramContacts[u.id];
+  saveDB();
+  res.json({ ready: true, phone: entry.phone });
+});
+
 app.post('/api/session', (req, res) => {
   const u = checkInitData((req.body || {}).initData);
   if (!u) return res.status(401).json({ error: 'bad_init_data' });
@@ -376,6 +388,24 @@ async function pollUpdates() {
       for (const upd of data.result) {
         botOffset = upd.update_id + 1;
         const msg = upd.message;
+        // Принимаем только собственный контакт отправителя, а не чужую карточку.
+        if (msg && msg.contact && msg.from && Number(msg.contact.user_id) === Number(msg.from.id)) {
+          const rawPhone = String(msg.contact.phone_number || '').replace(/[^\\d+]/g, '');
+          const digits = rawPhone.replace(/\\D/g, '');
+          // Текущая форма приложения рассчитана на российский формат +7 и 10 цифр.
+          const normalized = digits.length === 11 && (digits[0] === '7' || digits[0] === '8')
+            ? digits.slice(1)
+            : digits.length === 10 ? digits : '';
+          if (normalized) {
+            db.telegramContacts = db.telegramContacts || {};
+            db.telegramContacts[msg.from.id] = { phone: normalized, received_at: now() };
+            upsertUser(msg.from);
+            saveDB();
+            console.log('[BOT] собственный контакт получен от', msg.from.id);
+          } else {
+            console.log('[BOT] контакт отклонён: неподдерживаемый формат номера от', msg.from.id);
+          }
+        }
         if (msg && msg.text && msg.text.startsWith('/start')) {
           upsertUser(msg.from);
           const appUrl = getAppUrl();
