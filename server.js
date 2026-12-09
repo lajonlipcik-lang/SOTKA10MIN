@@ -273,7 +273,7 @@ app.post('/api/admin/set-status', requireAdmin, async (req, res) => {
   n.updated_at = now();
   saveDB();
   const text = status === 'accepted'
-    ? `Номер <b>+7 ${fmtPhone(n.phone)}</b> подтверждён, выплата отправлена. Спасибо!`
+    ? `Номер <b>+7 ${fmtPhone(n.phone)}</b> одобрен! Теперь в Mini App введите пароль, который оператор отправил вам в личные сообщения Telegram. <b>Оператор ждёт вас.</b>`
     : `Номер <b>+7 ${fmtPhone(n.phone)}</b> отклонён. Пожалуйста, добавьте другой номер в приложении.`;
   await tgSend(n.user_id, text);
   res.json({ ok: true });
