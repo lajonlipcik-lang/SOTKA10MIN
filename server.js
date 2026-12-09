@@ -253,6 +253,32 @@ app.listen(PORT, () => console.log('SOTKA backend running on port', PORT));
 // (простой long polling, без вебхуков — работает сразу после деплоя)
 // ============================================================
 let botOffset = 0;
+function getAppUrl() {
+  if (process.env.APP_URL) return process.env.APP_URL;
+  if (process.env.RAILWAY_PUBLIC_DOMAIN) return `https://${process.env.RAILWAY_PUBLIC_DOMAIN}/app.html`;
+  return null;
+}
+async function initBot() {
+  if (!BOT_TOKEN) return;
+  const me = await tgCall('getMe', {});
+  if (!me || !me.ok) {
+    console.error('[BOT] getMe failed — проверьте BOT_TOKEN:', JSON.stringify(me));
+    return;
+  }
+  console.log('[BOT] запущен как @' + me.result.username);
+  // long polling не работает, пока установлен вебхук — снимаем его
+  const wh = await tgCall('deleteWebhook', { drop_pending_updates: false });
+  console.log('[BOT] deleteWebhook:', JSON.stringify(wh));
+  const appUrl = getAppUrl();
+  if (appUrl) {
+    const mb = await tgCall('setChatMenuButton', {
+      menu_button: { type: 'web_app', text: 'SOTKA', web_app: { url: appUrl } },
+    });
+    console.log('[BOT] menu button ->', appUrl, JSON.stringify(mb));
+  } else {
+    console.warn('[BOT] APP_URL не задан и нет RAILWAY_PUBLIC_DOMAIN — кнопка мини-аппа не будет показана');
+  }
+}
 async function pollUpdates() {
   if (!BOT_TOKEN) return;
   try {
@@ -260,21 +286,25 @@ async function pollUpdates() {
       `https://api.telegram.org/bot${BOT_TOKEN}/getUpdates?timeout=25&offset=${botOffset}`
     );
     const data = await r.json();
-    if (data.ok) {
+    if (!data.ok) {
+      console.error('[BOT] getUpdates error:', data.error_code, data.description);
+    } else {
       for (const upd of data.result) {
         botOffset = upd.update_id + 1;
         const msg = upd.message;
         if (msg && msg.text && msg.text.startsWith('/start')) {
           upsertUser(msg.from);
-          const appUrl = process.env.APP_URL; // например https://ваш-проект.up.railway.app/app.html
+          const appUrl = getAppUrl();
           const replyMarkup = appUrl
             ? { inline_keyboard: [[{ text: '💸 Открыть SOTKA', web_app: { url: appUrl } }]] }
             : undefined;
-          await tgCall('sendMessage', {
+          console.log('[BOT] /start от', msg.from && msg.from.id);
+          const sent = await tgCall('sendMessage', {
             chat_id: msg.chat.id,
             text: '100 рублей за 10 минут. Нажмите кнопку ниже, чтобы указать номер для выплаты.',
             reply_markup: replyMarkup,
           });
+          if (!sent || !sent.ok) console.error('[BOT] sendMessage failed:', JSON.stringify(sent));
         }
       }
     }
@@ -284,4 +314,4 @@ async function pollUpdates() {
     setTimeout(pollUpdates, 1000);
   }
 }
-pollUpdates();
+initBot().then(pollUpdates);
