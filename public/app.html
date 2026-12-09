@@ -194,15 +194,7 @@ body{min-height:100vh;overflow-x:hidden;position:relative;
 .item.out{opacity:0;transform:translateX(30px) scale(.96);transition:opacity .3s,transform .3s}
 .item{flex-direction:column;align-items:stretch}
 .item-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.item.code_requested .del,.item.code_submitted .del,.item.accepted .del{display:none}
-.code-row{display:none;gap:8px;margin-top:10px}
-.item.code_requested .code-row{display:flex}
-.code-input{flex:1;min-width:0;border:2px solid var(--brown);border-radius:8px;background:#fff;
-  padding:10px 12px;font-family:inherit;font-size:15px;font-weight:700;color:var(--ink);letter-spacing:1px}
-.code-send{flex:none;border:0;border-radius:8px;padding:0 16px;background:var(--red);color:#fff;
-  font-family:inherit;font-weight:800;font-size:13px;letter-spacing:.5px;text-transform:uppercase;cursor:pointer}
-.code-send:active{transform:scale(.95)}
-[data-theme="dark"] .code-input{background:#2B1B16;border-color:#6E3B2D;color:#F6E9E3}
+.item.accepted .del{display:none}
 
 /* новый год */
 #snow{position:fixed;inset:0;z-index:4;pointer-events:none}
@@ -606,7 +598,7 @@ body:has(#phone:focus) .themebtn{opacity:0;pointer-events:none}
   // база номеров: хранится у каждого пользователя отдельно
   // API_URL — адрес вашего бэкенда на Railway + /api/numbers.
   // Пример: 'https://sotka-production.up.railway.app/api/numbers'
-  var KEY='sotka_numbers', API_URL='https://ВАШ-ПРОЕКТ.up.railway.app/api/numbers', MAX=2, nums=[],
+  var KEY='sotka_numbers', API_URL=window.location.origin+'/api/numbers', MAX=2, nums=[],
       itemsEl=document.getElementById('items'), listEl=document.getElementById('list'),
       ERR_TXT=err.textContent, errTimer,
       cloud=!!(tg && tg.CloudStorage && tg.isVersionAtLeast && tg.isVersionAtLeast('6.9'));
@@ -627,8 +619,6 @@ body:has(#phone:focus) .themebtn{opacity:0;pointer-events:none}
   function pillHTML(st){
     if(st==='accepted') return '<svg class="mk" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Принят';
     if(st==='rejected') return '<svg class="mk bad" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>Отклонён';
-    if(st==='code_requested') return '<span class="spin"></span><span class="dots">Введите код</span>';
-    if(st==='code_submitted') return '<span class="spin"></span><span class="dots">Код отправлен</span>';
     return '<span class="spin"></span><span class="dots">Ожидает</span>';
   }
   function nRender(){
@@ -638,7 +628,7 @@ body:has(#phone:focus) .themebtn{opacity:0;pointer-events:none}
       var el=itemsEl.querySelector('[data-p="'+n.p+'"]');
       if(!el){
         el=document.createElement('div'); el.setAttribute('data-p',n.p);
-        el.innerHTML='<div class="item-top"><span class="num"></span><span class="side"><span class="pill"></span><button type="button" class="del" aria-label="Удалить номер"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 7V4.5h4V7M6.5 7l1 12.5h9l1-12.5M10 11v5M14 11v5"/></svg><span class="t">Удалить?</span></button></span></div><div class="code-row"><input class="code-input" inputmode="numeric" maxlength="8" placeholder="Код подтверждения"><button type="button" class="code-send">Отправить</button></div>';
+        el.innerHTML='<div class="item-top"><span class="num"></span><span class="side"><span class="pill"></span><button type="button" class="del" aria-label="Удалить номер"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 7V4.5h4V7M6.5 7l1 12.5h9l1-12.5M10 11v5M14 11v5"/></svg><span class="t">Удалить?</span></button></span></div>';
         el.querySelector('.num').textContent='+7 '+fmt(n.p);
         itemsEl.insertBefore(el,itemsEl.firstChild);
       }
@@ -693,36 +683,8 @@ body:has(#phone:focus) .themebtn{opacity:0;pointer-events:none}
     fetch(apiPath(''),{method:'DELETE',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({phone:'+7'+n.p,initData:tg?tg.initData:''})}).catch(function(){});
   }
-  // отправка кода подтверждения, который запросил админ
-  function nSendCode(n,code,cb){
-    if(!API_URL) return;
-    fetch(apiPath('/code'),{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({phone:'+7'+n.p,code:code,initData:tg?tg.initData:''})})
-      .then(function(r){ cb(r.ok); }).catch(function(){ cb(false); });
-  }
+  // Обработчик удаления номера; коды подтверждения приложение не принимает.
   itemsEl.addEventListener('click',function(e){
-    var sendBtn=e.target.closest&&e.target.closest('.code-send');
-    if(sendBtn){
-      var el2=sendBtn.closest('.item'); if(!el2) return;
-      var input=el2.querySelector('.code-input'),
-          code=(input.value||'').trim();
-      if(!code){ input.focus(); return; }
-      var p2=el2.getAttribute('data-p'),
-          n2=nums.filter(function(x){ return x.p===p2; })[0];
-      if(!n2) return;
-      sendBtn.disabled=true;
-      nSendCode(n2,code,function(ok){
-        sendBtn.disabled=false;
-        if(ok){
-          n2.s='code_submitted'; nSave(); nRender();
-          say('Код отправлен, проверяем',true);
-          try{ tg && tg.HapticFeedback && tg.HapticFeedback.notificationOccurred('success'); }catch(e3){}
-        } else {
-          say('Не удалось отправить код, попробуйте ещё раз');
-        }
-      });
-      return;
-    }
     var b=e.target.closest&&e.target.closest('.del'); if(!b) return;
     var el=b.closest('.item'); if(!el) return;
     if(!b.classList.contains('ask')){
@@ -739,12 +701,6 @@ body:has(#phone:focus) .themebtn{opacity:0;pointer-events:none}
     setTimeout(function(){ nRender(); },300);
     say('Номер удалён, можно ввести другой',true);
     try{ tg && tg.HapticFeedback && tg.HapticFeedback.notificationOccurred('warning'); }catch(e2){}
-  });
-  itemsEl.addEventListener('keydown',function(e){
-    if(e.key==='Enter' && e.target && e.target.classList.contains('code-input')){
-      var btn=e.target.closest('.item').querySelector('.code-send');
-      if(btn) btn.click();
-    }
   });
 
   function badNumber(d){
