@@ -355,7 +355,97 @@ body:has(#phone:focus) .themebtn{opacity:0;pointer-events:none}
 
 /* выплата */
 .payout-card{margin-top:18px;background:#fff;border:3px solid var(--red);border-radius:12px;padding:18px;animation:rise .65s both}.payout-card h3{margin:0 0 8px;font-size:19px}.payout-card p{font-size:13.5px;line-height:1.45;color:#6b4a3e;margin:0 0 14px}.payout-input,.payout-select{width:100%;padding:14px;border:2px solid var(--brown);border-radius:8px;background:var(--cream);font:inherit;font-size:17px;color:var(--ink);margin:6px 0 12px;outline:0}.payout-input:focus,.payout-select:focus{border-color:var(--red);box-shadow:0 0 0 4px rgba(236,74,43,.14)}.payout-status{font-size:13px;font-weight:700;margin-top:10px;color:#6b4a3e;line-height:1.4}.payout-status.ok{color:#23834b}.payout-status.bad{color:#c0210a}.payout-lock{padding:14px;background:var(--cream);border:2px dashed var(--peach);border-radius:9px;font-size:13.5px;line-height:1.45}[data-theme="dark"] .payout-card{background:#241914;color:#F6E7DF}[data-theme="dark"] .payout-card p{color:#CDB2A6}[data-theme="dark"] .payout-input,[data-theme="dark"] .payout-select{background:#2B1B16;color:#F6E7DF;border-color:#9C6B55}
+
+/* SOTKA10MIN — полноэкранная фирменная система */
+:root{
+  --red:#EC4A2B;--orange:#F0835A;--peach:#F6B79A;--cream:#FFF7F2;
+  --brown:#5A2314;--grey:#FFF7F2;--ink:#2A140D;
+}
+html,body{width:100%;min-height:100%;background:var(--cream);font-family:"Onest",system-ui,-apple-system,sans-serif}
+#bgLayer{background:linear-gradient(155deg,#FFF7F2 0%,#FCE8DE 52%,#F7D7C7 100%)}
+.wrap{
+  width:100%;max-width:560px;min-height:100svh;margin:0 auto;
+  padding:clamp(64px,9svh,88px) 18px calc(112px + env(safe-area-inset-bottom,0px));
+  animation:rise .55s cubic-bezier(.2,.9,.3,1) both
+}
+.logo,.slogo{font-family:"Unbounded","Onest",sans-serif;font-weight:800;letter-spacing:-2px}
+.logo{font-size:clamp(38px,11vw,54px)}
+.logo small{font-family:"Onest",sans-serif;letter-spacing:.5px}
+.tag{font-family:"Onest",sans-serif;font-weight:800;letter-spacing:.9px}
+.banner{
+  border-radius:18px;padding:17px 18px 15px;margin-left:0;margin-right:0;
+  box-shadow:0 12px 28px rgba(184,55,28,.2),inset 0 1px 0 rgba(255,255,255,.24)
+}
+.banner.mini{margin:0 0 18px}
+.card,.payout-card{
+  margin-top:18px;border:1.5px solid rgba(236,74,43,.48);border-radius:20px;
+  padding:clamp(18px,5vw,24px);background:rgba(255,255,255,.88);
+  box-shadow:0 14px 34px rgba(90,35,20,.09),inset 0 1px 0 #fff;
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)
+}
+.card h1,.done h2,.h2,.payout-card h3{font-family:"Unbounded","Onest",sans-serif;letter-spacing:-.7px}
+.card h1{font-size:clamp(18px,5vw,22px);line-height:1.35}
+.card p,.payout-card p,.box span,.step span,details p{font-family:"Onest",sans-serif}
+.field{border:1.5px solid var(--brown);border-radius:13px;background:#FFFAF6}
+.field input{font-family:"Onest",sans-serif}
+.btn{border-radius:13px;font-family:"Onest",sans-serif;font-weight:800;letter-spacing:.35px}
+.btn.ghost{border-radius:13px}
+.box,.step,.need,details{border-radius:15px;border-width:1.5px;box-shadow:0 8px 20px rgba(90,35,20,.055)}
+.box,.step{background:rgba(255,255,255,.9)}
+.need{background:rgba(255,255,255,.82)}
+details{background:rgba(255,255,255,.9);border-color:rgba(90,35,20,.45)}
+.dot{border-width:2px}
+.payout-input,.payout-select{border:1.5px solid var(--brown);border-radius:12px;font-family:"Onest",sans-serif}
+.tabs{
+  width:min(calc(100% - 28px),440px);height:68px;bottom:calc(12px + env(safe-area-inset-bottom,0px));
+  border-radius:24px;background:rgba(255,250,247,.72);
+  border-color:rgba(255,255,255,.9);box-shadow:0 12px 34px rgba(90,35,20,.18),inset 0 1px 0 #fff
+}
+.tabs button{font-family:"Onest",sans-serif;font-size:11px;font-weight:800}
+.lens i{border-radius:19px;background:linear-gradient(145deg,rgba(255,255,255,.92),rgba(255,225,211,.48));box-shadow:inset 0 1px 0 #fff,0 5px 14px rgba(90,35,20,.12)}
+.themebtn{top:calc(env(safe-area-inset-top,0px) + 14px);right:14px}
+.note{width:min(66vw,250px)}
+.view{width:100%}
+.h2{font-size:clamp(18px,5vw,22px);line-height:1.35}
+.note-small,.fine{font-family:"Onest",sans-serif}
+[data-theme="dark"] #bgLayer{background:linear-gradient(155deg,#211714 0%,#17110F 55%,#2A1712 100%)}
+[data-theme="dark"] .card,[data-theme="dark"] .payout-card,[data-theme="dark"] .box,[data-theme="dark"] .step,[data-theme="dark"] .need,[data-theme="dark"] details{
+  background:rgba(39,25,20,.94);border-color:rgba(240,131,90,.42);
+  box-shadow:0 14px 32px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.035)
+}
+[data-theme="dark"] .field{background:#2B1B16}
+[data-theme="dark"] .tabs{background:rgba(35,25,22,.78);border-color:rgba(255,255,255,.12)}
+[data-theme="dark"] .payout-input,[data-theme="dark"] .payout-select{background:#2B1B16}
+[data-theme="dark"] .themebtn{top:calc(env(safe-area-inset-top,0px) + 14px)}
+/* Световая полоса скользит по заголовкам, как блик на стекле */
+.tag,.h2,.card h1,.payout-card h3{
+  position:relative;display:inline-block;max-width:100%;overflow:hidden;isolation:isolate
+}
+.tag::after,.h2::after,.card h1::after,.payout-card h3::after{
+  content:"";position:absolute;top:-35%;bottom:-35%;left:-48%;width:28%;
+  pointer-events:none;transform:skewX(-22deg);
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.9),rgba(255,255,255,.18),transparent);
+  animation:textLightSweep 3.4s ease-in-out infinite
+}
+@keyframes textLightSweep{
+  0%,18%{left:-48%;opacity:0}
+  28%{opacity:1}
+  62%{left:125%;opacity:.9}
+  72%,100%{left:125%;opacity:0}
+}
+.btn::after{animation:shine 3.2s ease-in-out infinite}
+@media(min-width:700px){
+  .wrap{max-width:620px;padding-top:76px}
+  .note{width:230px}
+}
+@media(prefers-reduced-motion:reduce){
+  .tag::after,.h2::after,.card h1::after,.payout-card h3::after{animation:none;display:none}
+}
+
 </style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800;900&family=Unbounded:wght@500;600;700;800&display=swap" rel="stylesheet">
 </head>
 <body>
 <div id="splash" aria-hidden="true">
