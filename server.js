@@ -136,6 +136,21 @@ app.use(cors());
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
+// Глобальный режим технических работ — хранится в общей базе данных.
+if (!db.settings) db.settings = {};
+app.get('/api/maintenance', (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.json({ enabled: !!(db.settings && db.settings.maintenance) });
+});
+app.post('/api/admin/maintenance', requireAdmin, (req, res) => {
+  const enabled = req.body && req.body.enabled;
+  if (typeof enabled !== 'boolean') return res.status(400).json({ error: 'bad_value' });
+  if (!db.settings) db.settings = {};
+  db.settings.maintenance = enabled;
+  saveDB();
+  res.json({ ok: true, enabled });
+});
+
 function requireAdmin(req, res, next) {
   const h = req.headers.authorization || '';
   const token = h.startsWith('Bearer ') ? h.slice(7) : '';
