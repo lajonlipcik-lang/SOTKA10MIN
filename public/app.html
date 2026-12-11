@@ -456,6 +456,16 @@ details{background:rgba(255,255,255,.9);border-color:rgba(90,35,20,.45)}
 @keyframes maintenanceBlink{0%,100%{opacity:1}50%{opacity:.48}}
 @keyframes maintenanceRun{0%{transform:translateX(-110%)}100%{transform:translateX(280%)}}
 @media(prefers-reduced-motion:reduce){.maintenance-title,.maintenance-track span{animation:none}}
+.support-card{display:flex;align-items:center;gap:12px;margin:20px 0 12px;padding:15px;background:#fff;border:2px solid var(--red);border-radius:12px;box-shadow:0 8px 20px rgba(90,35,20,.08)}
+.support-icon{flex:0 0 38px;width:38px;height:38px;display:grid;place-items:center;border-radius:50%;background:var(--cream);border:2px solid var(--peach);color:var(--red);font:800 21px/1 Unbounded,system-ui,sans-serif}
+.support-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.support-info strong{font-size:15px;font-weight:800;color:var(--brown)}
+.support-info span{font-size:12px;line-height:1.4;color:#76584c}
+.support-link{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;padding:10px 13px;border-radius:8px;background:var(--red);color:#fff;text-decoration:none;font-size:12px;font-weight:800;white-space:nowrap;box-shadow:0 4px 10px rgba(236,74,43,.2)}
+[data-theme="dark"] .support-card{background:rgba(39,25,20,.94);border-color:rgba(240,131,90,.55)}
+[data-theme="dark"] .support-info strong{color:#F6B79A}
+[data-theme="dark"] .support-info span{color:#d2b9ad}
+@media(max-width:360px){.support-card{gap:8px;padding:12px}.support-link{padding:9px 10px}}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -654,6 +664,11 @@ details{background:rgba(255,255,255,.9);border-color:rgba(90,35,20,.45)}
   <details><summary>Кто принимает решение по заявке?</summary><p>Администратор проверяет заявку и принимает решение об одобрении или отклонении.</p></details>
   <details><summary>Как получить выплату?</summary><p>После одобрения заявки получите код, введите его в поле приложения и дождитесь выплаты.</p></details>
   <details><summary>Сколько можно получить?</summary><p>Размер выплаты составляет от 100 до 200 рублей.</p></details>
+  <section class="support-card">
+    <div class="support-icon" aria-hidden="true">?</div>
+    <div class="support-info"><strong>Нужна помощь?</strong><span>Напишите в службу поддержки — мы постараемся помочь.</span></div>
+    <a class="support-link" href="https://t.me/Sotka10minnn_bot" target="_blank" rel="noopener noreferrer">Написать</a>
+  </section>
 </main>
 
 <main class="wrap view" id="v4">
