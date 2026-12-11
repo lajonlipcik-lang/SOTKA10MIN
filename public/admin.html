@@ -38,6 +38,7 @@ h1{font-size:22px;margin:0 0 16px}
 .acts button.bad{border-color:#c0210a;color:#c0210a}
 .acts button:disabled{opacity:.4}
 .empty{text-align:center;color:#9a7b6e;padding:30px 0}
+#maintenancePanel h2{color:var(--brown)}#maintenanceToggle{background:var(--brown)}#maintenancePanel[hidden]{display:none}
  .payout-admin{margin-top:10px;padding:12px;border:2px solid #8abf9a;border-radius:8px;background:#f2fbf4;font-size:13px;line-height:1.5}.payout-admin strong{display:block;margin-bottom:5px}.payout-admin .acts{margin-top:8px}
 </style>
 </head>
@@ -53,6 +54,13 @@ h1{font-size:22px;margin:0 0 16px}
     <button id="save">Подключиться</button>
     <div class="status" id="setupStatus"></div>
   </div>
+
+  <section class="setup" id="maintenancePanel" hidden>
+    <h2 style="margin:0 0 6px;font-size:17px">Режим приложения</h2>
+    <div class="status" id="maintenanceStatus">Проверяем состояние…</div>
+    <button id="maintenanceToggle" type="button">Включить технические работы</button>
+    <div class="status">При включении экран технических работ увидят все пользователи Mini App.</div>
+  </section>
 
   <button class="refresh" id="refresh" hidden>Обновить список</button>
   <div id="list"></div>
@@ -182,11 +190,41 @@ function load(){
   fetch(api('/api/admin/users'),{headers:headers()})
     .then(function(r){ if(!r.ok) throw new Error('auth'); return r.json(); })
     .then(function(d){ setupStatus.textContent='Подключено'; setupStatus.className='status ok';
-      refreshBtn.hidden=false; lastUsers=d.users||[]; render(lastUsers); })
+      refreshBtn.hidden=false; lastUsers=d.users||[]; render(lastUsers);
+      document.getElementById('maintenancePanel').hidden=false; loadMaintenance(); })
     .catch(function(){ setupStatus.textContent='Не удалось подключиться — проверьте адрес и пароль';
       setupStatus.className='status err'; })
     .then(function(){ loading=false; if(refreshQueued){ refreshQueued=false; load(); } });
 }
+
+var maintenanceEnabled=false, maintenanceBusy=false;
+function loadMaintenance(){
+  fetch(api('/api/maintenance'),{cache:'no-store'})
+    .then(function(r){if(!r.ok)throw new Error('status');return r.json();})
+    .then(function(d){
+      maintenanceEnabled=!!d.enabled;
+      var status=document.getElementById('maintenanceStatus');
+      var button=document.getElementById('maintenanceToggle');
+      status.textContent=maintenanceEnabled?'Технические работы включены':'Приложение работает в обычном режиме';
+      status.className='status '+(maintenanceEnabled?'err':'ok');
+      button.textContent=maintenanceEnabled?'Выключить технические работы':'Включить технические работы';
+      button.style.background=maintenanceEnabled?'#2E9E5B':'var(--brown)';
+      button.disabled=false;
+    })
+    .catch(function(){document.getElementById('maintenanceStatus').textContent='Не удалось получить состояние режима';});
+}
+document.getElementById('maintenanceToggle').addEventListener('click',function(){
+  if(maintenanceBusy)return;
+  maintenanceBusy=true;
+  var button=this;
+  button.disabled=true;
+  button.textContent='Сохраняем…';
+  fetch(api('/api/admin/maintenance'),{method:'POST',headers:headers(),body:JSON.stringify({enabled:!maintenanceEnabled})})
+    .then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.error||('HTTP '+r.status));return d;});})
+    .then(function(d){maintenanceEnabled=!!d.enabled;loadMaintenance();setupStatus.textContent='Режим обновлён';setupStatus.className='status ok';})
+    .catch(function(e){document.getElementById('maintenanceStatus').textContent='Ошибка: '+e.message;button.disabled=false;})
+    .then(function(){maintenanceBusy=false;});
+});
 
 document.getElementById('save').addEventListener('click',function(){
   try{
