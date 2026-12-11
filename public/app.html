@@ -442,12 +442,34 @@ details{background:rgba(255,255,255,.9);border-color:rgba(90,35,20,.45)}
   .tag::after,.h2::after,.card h1::after,.payout-card h3::after{animation:none;display:none}
 }
 
+
+#maintenanceScreen{position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;
+  padding:calc(env(safe-area-inset-top,20px) + 24px) 24px calc(env(safe-area-inset-bottom,20px) + 24px);
+  background:linear-gradient(145deg,#FFF7F2 0%,#F6B79A 100%);color:#5A2314;text-align:center}
+#maintenanceScreen.visible{display:flex}
+.maintenance-inner{width:min(100%,420px)}
+.maintenance-mark{font-family:Unbounded,system-ui,sans-serif;font-size:clamp(30px,10vw,48px);font-weight:800;letter-spacing:-2px;color:#EC4A2B}
+.maintenance-title{font-family:Unbounded,system-ui,sans-serif;font-size:clamp(17px,5vw,23px);font-weight:700;line-height:1.35;margin:24px 0 10px;animation:maintenanceBlink 1.5s ease-in-out infinite}
+.maintenance-copy{font:600 14px/1.55 Onest,system-ui,sans-serif;opacity:.82}
+.maintenance-track{height:7px;margin:28px auto 0;max-width:300px;border-radius:99px;background:rgba(90,35,20,.16);overflow:hidden}
+.maintenance-track span{display:block;width:38%;height:100%;border-radius:inherit;background:linear-gradient(90deg,#EC4A2B,#F0835A,#EC4A2B);animation:maintenanceRun 1.7s ease-in-out infinite}
+@keyframes maintenanceBlink{0%,100%{opacity:1}50%{opacity:.48}}
+@keyframes maintenanceRun{0%{transform:translateX(-110%)}100%{transform:translateX(280%)}}
+@media(prefers-reduced-motion:reduce){.maintenance-title,.maintenance-track span{animation:none}}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800;900&family=Unbounded:wght@500;600;700;800&display=swap" rel="stylesheet">
 </head>
 <body>
+<div id="maintenanceScreen" role="status" aria-live="polite">
+  <div class="maintenance-inner">
+    <div class="maintenance-mark">SOTKA</div>
+    <div class="maintenance-title">ТЕХНИЧЕСКИЕ РАБОТЫ</div>
+    <div class="maintenance-copy">Мы обновляем приложение, чтобы оно работало ещё лучше.<br>Пожалуйста, загляните немного позже.</div>
+    <div class="maintenance-track"><span></span></div>
+  </div>
+</div>
 <div id="splash" aria-hidden="true">
   <div class="scol">
     <div class="slogo">SOTKA<small>10 MIN</small></div>
@@ -660,6 +682,16 @@ details{background:rgba(255,255,255,.9);border-color:rgba(90,35,20,.45)}
 
 <script>
 (function(){
+  var maintenanceScreen=document.getElementById('maintenanceScreen');
+  function checkMaintenance(){
+    fetch(window.location.origin+'/api/maintenance',{cache:'no-store'})
+      .then(function(r){if(!r.ok)throw new Error('status');return r.json();})
+      .then(function(d){maintenanceScreen.classList.toggle('visible',!!d.enabled);})
+      .catch(function(){});
+  }
+  checkMaintenance();
+  window.setInterval(checkMaintenance,15000);
+
   var tg = window.Telegram && window.Telegram.WebApp;
   if (tg){ try{ tg.ready(); tg.expand(); tg.setHeaderColor('#EC4A2B'); tg.setBackgroundColor('#EDEDED'); }catch(e){} }
 
