@@ -262,10 +262,10 @@ details p{margin:10px 0 0;font-size:13.5px;color:#6b4a3e;line-height:1.45;animat
   border:1px solid rgba(255,255,255,.72);box-shadow:0 8px 24px rgba(35,45,65,.16),inset 0 1px 0 rgba(255,255,255,.75);
   transition:transform .45s cubic-bezier(.34,1.4,.64,1),opacity .3s}
 .tabs.hide{transform:translate(-50%,140%);opacity:0;pointer-events:none}
-.tabs .lens{--s:1;position:absolute!important;z-index:1;top:6px;bottom:6px;left:6px;width:calc((100% - 12px)/4);
-  display:block;border-radius:20px;overflow:visible;pointer-events:none;
-  transform:scale(var(--s));transition:left .28s cubic-bezier(.2,.9,.3,1),width .28s ease,transform .25s cubic-bezier(.34,1.5,.55,1)}
-.tabs.press .lens{--s:1.08}
+.tabs .lens{position:absolute!important;z-index:1;top:6px;bottom:6px;left:6px;width:calc((100% - 12px)/4);
+  display:block;border-radius:20px;overflow:visible;pointer-events:none;will-change:left;
+  transition:left .18s cubic-bezier(.22,.75,.25,1)}
+.tabs.dragging .lens{transition:none!important}
 @keyframes jelly{0%{transform:scale(1)}30%{transform:scale(1.28,.84)}65%{transform:scale(.95,1.1)}100%{transform:scale(1)}}
 .tabs button{position:relative;z-index:2;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
   gap:3px;border:0;background:none;padding:0;color:#7a5445;font-family:inherit;font-size:11px;font-weight:700;
@@ -1137,22 +1137,22 @@ details{background:rgba(255,255,255,.9);border-color:rgba(90,35,20,.45)}
   var bar=document.getElementById('tabs'), btns=bar.querySelectorAll('button'),
       views=[document.getElementById('v1'),document.getElementById('v2'),document.getElementById('v3'),document.getElementById('v4')], cur=0;
   var lens=bar.querySelector('.lens'), glassSurfaces=bar.querySelectorAll('liquid-glass');
-  function positionLens(i,animate){
+  function positionLens(i){
     var br=bar.getBoundingClientRect(), rr=btns[i].getBoundingClientRect();
     lens.style.left=(rr.left-br.left)+'px';
     lens.style.width=rr.width+'px';
-    lens.style.transform='scale('+(bar.classList.contains('press')?'1.08':'1')+')';
-    if(animate){var ji=lens.querySelector('i');ji.style.animation='none';void ji.offsetWidth;ji.style.animation='';}
   }
-  function showTab(i){
+  function showTab(i,dragging){
     i=Math.max(0,Math.min(btns.length-1,i));
-    var changed=i!==cur; cur=i; if(i===3) loadPayout();
+    var changed=i!==cur;
+    if(!changed)return;
+    cur=i; if(i===3) loadPayout();
     btns.forEach(function(b,k){b.classList.toggle('on',k===i);});
     views.forEach(function(v,k){v.classList.toggle('active',k===i);});
     glassSurfaces.forEach(function(surface){surface.setAttribute('backdrop-version',String(i));});
     btns.forEach(function(b,k){b.setAttribute('aria-selected',k===i?'true':'false');});
-    positionLens(i,changed);
-    if(!changed)return;
+    positionLens(i);
+    if(dragging)return;
     try{tg&&tg.HapticFeedback&&tg.HapticFeedback.selectionChanged();}catch(e){}
     var rr=btns[i].getBoundingClientRect();
     burst(rr.left+rr.width/2,rr.top+6,24);
@@ -1169,12 +1169,15 @@ details{background:rgba(255,255,255,.9);border-color:rgba(90,35,20,.45)}
     return x<btns[0].getBoundingClientRect().left?0:btns.length-1;
   }
   bar.addEventListener('pointerdown',function(e){
-    bar.classList.add('press'); showTab(idx(e));
+    bar.classList.add('dragging'); showTab(idx(e),true);
     try{bar.setPointerCapture(e.pointerId);}catch(_){}
   });
-  bar.addEventListener('pointermove',function(e){if(bar.classList.contains('press'))showTab(idx(e));});
-  ['pointerup','pointercancel','lostpointercapture'].forEach(function(ev){bar.addEventListener(ev,function(){bar.classList.remove('press');positionLens(cur,false);});});
-  window.addEventListener('resize',function(){positionLens(cur,false);});
+  bar.addEventListener('pointermove',function(e){
+    if(!bar.classList.contains('dragging'))return;
+    var next=idx(e); if(next!==cur)showTab(next,true);
+  });
+  ['pointerup','pointercancel','lostpointercapture'].forEach(function(ev){bar.addEventListener(ev,function(){bar.classList.remove('dragging');positionLens(cur);});});
+  window.addEventListener('resize',function(){positionLens(cur);});
   positionLens(cur,false);
   btns.forEach(function(b,k){ b.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' ') showTab(k); }); });
   phone.addEventListener('focus',function(){ bar.classList.add('hide'); document.getElementById('hill').classList.add('hide'); });
