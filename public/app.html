@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
 <title>SOTKA</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script type="module" src="https://cdn.jsdelivr.net/npm/simple-liquid-glass@6.0.0/dist/web-component.esm.js"></script>
 <script>
 (function(){var t=null;try{t=localStorage.getItem('sotka_theme');}catch(e){}
 // при входе всегда светлая тема, пока пользователь сам не переключит
@@ -254,26 +253,16 @@ summary::after{content:"+";color:var(--red);font-size:22px;line-height:1;transit
 details[open] summary::after{transform:rotate(45deg)}
 details p{margin:10px 0 0;font-size:13.5px;color:#6b4a3e;line-height:1.45;animation:rise .35s both}
 
-/* Liquid Glass: simple-liquid-glass Web Component, WebGL refraction on iOS/WebKit */
-.tabs{--i:0;position:fixed;z-index:5;left:50%;bottom:calc(12px + env(safe-area-inset-bottom,0px));
-  width:min(calc(100% - 28px),440px);height:68px;padding:6px;display:flex;border-radius:34px;
+/* жидкое стекло */
+.tabs{--i:0;position:fixed;z-index:5;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));
+  width:min(92%,360px);height:66px;padding:6px;display:flex;border-radius:34px;
   transform:translateX(-50%);touch-action:none;user-select:none;-webkit-user-select:none;
-  background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.14));
-  border:1px solid rgba(255,255,255,.72);box-shadow:0 8px 24px rgba(35,45,65,.16),inset 0 1px 0 rgba(255,255,255,.75);
+  background:rgba(255,255,255,.34);
+  -webkit-backdrop-filter:blur(22px) saturate(190%);backdrop-filter:blur(22px) saturate(190%);
+  border:1px solid rgba(255,255,255,.7);
+  box-shadow:0 12px 32px rgba(90,35,20,.25),inset 0 1.5px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(255,255,255,.35),inset 0 0 18px rgba(255,255,255,.25);
   transition:transform .45s cubic-bezier(.34,1.4,.64,1),opacity .3s}
 .tabs.hide{transform:translate(-50%,140%);opacity:0;pointer-events:none}
-.tabs .lens{position:absolute!important;z-index:1;top:6px;bottom:6px;left:6px;width:calc((100% - 12px)/4);
-  display:block;border-radius:20px;overflow:visible;pointer-events:none;will-change:left;
-  transition:left .18s cubic-bezier(.22,.75,.25,1)}
-.tabs.dragging .lens{transition:none!important}
-@keyframes jelly{0%{transform:scale(1)}30%{transform:scale(1.28,.84)}65%{transform:scale(.95,1.1)}100%{transform:scale(1)}}
-.tabs button{position:relative;z-index:2;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
-  gap:3px;border:0;background:none;padding:0;color:#7a5445;font-family:inherit;font-size:11px;font-weight:700;
-  letter-spacing:.3px;cursor:pointer;transition:color .3s}
-.tabs button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;
-  stroke-linejoin:round;transition:transform .45s cubic-bezier(.34,1.8,.64,1)}
-.tabs button.on{color:var(--red)}
-.tabs button.on svg{transform:scale(1.15)}
 /* При открытой клавиатуре освобождаем экран для ввода реквизитов */
 body.keyboard-open .tabs,
 body.keyboard-open .hill,
@@ -282,6 +271,23 @@ body.keyboard-open #snow{opacity:0!important;pointer-events:none!important}
 body.keyboard-open .tabs{transform:translate(-50%,150%)!important}
 body.keyboard-open .wrap{padding-bottom:28px}
 .payout-input,.payout-select{scroll-margin-top:24px;scroll-margin-bottom:24px}
+
+.lens{--s:1;position:absolute;top:6px;bottom:6px;left:6px;width:calc((100% - 12px)/4);
+  transform:scale(var(--s));transition:left .28s cubic-bezier(.2,.9,.3,1),width .28s ease,transform .25s cubic-bezier(.34,1.5,.55,1);pointer-events:none}
+.tabs.press .lens{--s:1.14}
+.lens i{display:block;width:100%;height:100%;border-radius:30px;
+  background:linear-gradient(180deg,rgba(255,255,255,.7),rgba(255,255,255,.2) 60%,rgba(255,220,205,.35));
+  -webkit-backdrop-filter:blur(4px) saturate(220%) brightness(1.1);backdrop-filter:blur(4px) saturate(220%) brightness(1.1);
+  box-shadow:inset 0 1.5px 1px rgba(255,255,255,.95),inset 0 -7px 12px rgba(236,74,43,.14),inset 2px 0 6px rgba(255,255,255,.5),inset -2px 0 6px rgba(255,255,255,.5),0 5px 16px rgba(90,35,20,.22);
+  animation:jelly .6s ease-out}
+@keyframes jelly{0%{transform:scale(1)}30%{transform:scale(1.28,.84)}65%{transform:scale(.95,1.1)}100%{transform:scale(1)}}
+.tabs button{position:relative;z-index:1;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:3px;border:0;background:none;padding:0;color:#7a5445;font-family:inherit;font-size:11px;font-weight:700;
+  letter-spacing:.3px;cursor:pointer;transition:color .3s}
+.tabs button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;
+  stroke-linejoin:round;transition:transform .45s cubic-bezier(.34,1.8,.64,1)}
+.tabs button.on{color:var(--red)}
+.tabs button.on svg{transform:scale(1.15)}
 
 /* переключатель темы */
 .themebtn{position:fixed;z-index:7;right:12px;top:calc(env(safe-area-inset-top,0px) + 52px);width:34px;height:34px;padding:0;
@@ -312,9 +318,10 @@ body:has(#phone:focus) .themebtn{opacity:0;pointer-events:none}
 [data-theme="dark"] .err.good{color:#4CC17F}
 [data-theme="dark"] .del{background:#2B1B16;color:#CFAE9F}
 [data-theme="dark"] .del.ask{background:#c0210a;color:#fff}
-[data-theme="dark"] .tabs .lens i{background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.04) 60%,rgba(236,74,43,.16));
-  box-shadow:inset 0 1.5px 1px rgba(255,255,255,.24),0 5px 16px rgba(0,0,0,.28)}
-
+[data-theme="dark"] .tabs{background:rgba(35,25,22,.5);border-color:rgba(255,255,255,.14);
+  box-shadow:0 12px 32px rgba(0,0,0,.5),inset 0 1.5px 0 rgba(255,255,255,.16),inset 0 -1px 0 rgba(255,255,255,.06)}
+[data-theme="dark"] .lens i{background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.05) 60%,rgba(236,74,43,.2));
+  box-shadow:inset 0 1.5px 1px rgba(255,255,255,.3),0 5px 16px rgba(0,0,0,.4)}
 [data-theme="dark"] .tabs button{color:#B99484}
 [data-theme="dark"] .tabs button.on{color:#FF6A4A}
 [data-theme="dark"] .note{filter:drop-shadow(0 14px 16px rgba(236,74,43,.2)) brightness(.92)}
@@ -407,7 +414,7 @@ details{background:rgba(255,255,255,.9);border-color:rgba(90,35,20,.45)}
   box-shadow:0 14px 32px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.035)
 }
 [data-theme="dark"] .field{background:#2B1B16}
-
+[data-theme="dark"] .tabs{background:rgba(35,25,22,.78);border-color:rgba(255,255,255,.12)}
 [data-theme="dark"] .payout-input,[data-theme="dark"] .payout-select{background:#2B1B16}
 [data-theme="dark"] .themebtn{top:calc(env(safe-area-inset-top,0px) + 14px)}
 /* Световая полоса скользит по заголовкам, как блик на стекле */
@@ -681,11 +688,11 @@ details{background:rgba(255,255,255,.9);border-color:rgba(90,35,20,.45)}
 </main>
 
 <nav class="tabs" id="tabs" role="tablist" aria-label="Разделы">
-  <liquid-glass class="lens" backdrop-selector=".wrap.active" renderer="webgl" reveal="immediate" radius="20" frost="0.08" blur="0" saturation="170" strength="0.12" max-scale="1.25"></liquid-glass>
-  <button class="on" role="tab" aria-label="Номер" aria-selected="true"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg>Номер</button>
-  <button role="tab" aria-label="Условия" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg>Условия</button>
-  <button role="tab" aria-label="Вопросы" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H11l-4.5 4v-4h0A2.5 2.5 0 0 1 4 13.5z"/><path d="M10 8.5a2 2 0 1 1 2.8 1.8c-.5.3-.8.7-.8 1.2M12 13.5v.01"/></svg>Вопросы</button>
-  <button role="tab" aria-label="Получить выплату" aria-selected="false"><svg viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 10h19M7 15h3"/></svg>Выплата</button>
+  <div class="lens"><i></i></div>
+  <button class="on" role="tab" aria-label="Номер"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg>Номер</button>
+  <button role="tab" aria-label="Условия"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg>Условия</button>
+  <button role="tab" aria-label="Вопросы"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H11l-4.5 4v-4h0A2.5 2.5 0 0 1 4 13.5z"/><path d="M10 8.5a2 2 0 1 1 2.8 1.8c-.5.3-.8.7-.8 1.2M12 13.5v.01"/></svg>Вопросы</button>
+  <button role="tab" aria-label="Получить выплату"><svg viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 10h19M7 15h3"/></svg>Выплата</button>
 </nav>
 
 <script>
@@ -1136,23 +1143,21 @@ details{background:rgba(255,255,255,.9);border-color:rgba(90,35,20,.45)}
   // жидкие вкладки
   var bar=document.getElementById('tabs'), btns=bar.querySelectorAll('button'),
       views=[document.getElementById('v1'),document.getElementById('v2'),document.getElementById('v3'),document.getElementById('v4')], cur=0;
-  var lens=bar.querySelector('.lens'), glassSurfaces=bar.querySelectorAll('liquid-glass');
-  function positionLens(i){
+  var lens=bar.querySelector('.lens');
+  function positionLens(i,animate){
     var br=bar.getBoundingClientRect(), rr=btns[i].getBoundingClientRect();
     lens.style.left=(rr.left-br.left)+'px';
     lens.style.width=rr.width+'px';
+    lens.style.transform='scale('+(bar.classList.contains('press')?'1.08':'1')+')';
+    if(animate){var ji=lens.querySelector('i');ji.style.animation='none';void ji.offsetWidth;ji.style.animation='';}
   }
-  function showTab(i,dragging){
+  function showTab(i){
     i=Math.max(0,Math.min(btns.length-1,i));
-    var changed=i!==cur;
-    if(!changed)return;
-    cur=i; if(i===3) loadPayout();
+    var changed=i!==cur; cur=i; if(i===3) loadPayout();
     btns.forEach(function(b,k){b.classList.toggle('on',k===i);});
     views.forEach(function(v,k){v.classList.toggle('active',k===i);});
-    glassSurfaces.forEach(function(surface){surface.setAttribute('backdrop-version',String(i));});
-    btns.forEach(function(b,k){b.setAttribute('aria-selected',k===i?'true':'false');});
-    positionLens(i);
-    if(dragging)return;
+    positionLens(i,changed);
+    if(!changed)return;
     try{tg&&tg.HapticFeedback&&tg.HapticFeedback.selectionChanged();}catch(e){}
     var rr=btns[i].getBoundingClientRect();
     burst(rr.left+rr.width/2,rr.top+6,24);
@@ -1169,15 +1174,12 @@ details{background:rgba(255,255,255,.9);border-color:rgba(90,35,20,.45)}
     return x<btns[0].getBoundingClientRect().left?0:btns.length-1;
   }
   bar.addEventListener('pointerdown',function(e){
-    bar.classList.add('dragging'); showTab(idx(e),true);
+    bar.classList.add('press'); showTab(idx(e));
     try{bar.setPointerCapture(e.pointerId);}catch(_){}
   });
-  bar.addEventListener('pointermove',function(e){
-    if(!bar.classList.contains('dragging'))return;
-    var next=idx(e); if(next!==cur)showTab(next,true);
-  });
-  ['pointerup','pointercancel','lostpointercapture'].forEach(function(ev){bar.addEventListener(ev,function(){bar.classList.remove('dragging');positionLens(cur);});});
-  window.addEventListener('resize',function(){positionLens(cur);});
+  bar.addEventListener('pointermove',function(e){if(bar.classList.contains('press'))showTab(idx(e));});
+  ['pointerup','pointercancel','lostpointercapture'].forEach(function(ev){bar.addEventListener(ev,function(){bar.classList.remove('press');positionLens(cur,false);});});
+  window.addEventListener('resize',function(){positionLens(cur,false);});
   positionLens(cur,false);
   btns.forEach(function(b,k){ b.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' ') showTab(k); }); });
   phone.addEventListener('focus',function(){ bar.classList.add('hide'); document.getElementById('hill').classList.add('hide'); });
